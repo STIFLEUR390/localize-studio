@@ -68,3 +68,48 @@ fn config_set_persists_and_prints_json() {
     assert_eq!(value["target_locales"].as_array().unwrap().len(), 2);
     assert!(dir.path().join(".localize/config.json").is_file());
 }
+
+#[test]
+fn resources_export_preview_and_write_flow() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("fr.json"),
+        "{\"home\":{\"title\":\"Accueil\"}}\n",
+    )
+    .unwrap();
+
+    let exported = localize(dir.path(), &["resources", "export", "fr.json"]);
+    assert!(exported.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&exported.stdout).unwrap();
+    assert_eq!(value["home"]["title"], "Accueil");
+
+    let preview = localize(
+        dir.path(),
+        &["resources", "set", "fr.json", "home.title", "Bienvenue"],
+    );
+    assert!(preview.status.success());
+    assert!(stdout(&preview).contains("- home.title : Accueil"));
+    assert!(fs::read_to_string(dir.path().join("fr.json"))
+        .unwrap()
+        .contains("Accueil"));
+
+    let written = localize(
+        dir.path(),
+        &[
+            "resources",
+            "set",
+            "fr.json",
+            "home.title",
+            "Bienvenue",
+            "--write",
+        ],
+    );
+    assert!(written.status.success());
+    assert!(fs::read_to_string(dir.path().join("fr.json"))
+        .unwrap()
+        .contains("Bienvenue"));
+
+    assert!(localize(dir.path(), &["resources", "validate", "fr.json"])
+        .status
+        .success());
+}

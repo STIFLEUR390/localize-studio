@@ -428,6 +428,7 @@ dependencies = [
  "clap",
  "localize-application",
  "localize-domain",
+ "localize-resources",
  "serde",
  "serde_json",
  "tempfile",

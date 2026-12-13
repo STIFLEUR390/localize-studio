@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -6,7 +6,8 @@ use localize_application::{
     explain_ignore, init_project, open_project, project_status, run_index, update_config, AppError,
     ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
-use localize_domain::{Locale, ProjectConfig};
+use localize_domain::{DomainError, Locale, ProjectConfig};
+use localize_resources::ResourceDocument;
 
 /// Sorties stables : 0 succès, 1 erreur d'exécution, 2 configuration invalide.
 const EXIT_RUNTIME: u8 = 1;
@@ -68,6 +69,34 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Importe (via index), exporte ou édite un fichier de ressources JSON.
+    Resources {
+        #[command(subcommand)]
+        action: ResourcesAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum ResourcesAction {
+    /// Affiche le JSON normalisé ou l'écrit dans un fichier.
+    Export {
+        file: PathBuf,
+        #[arg(long)]
+        output: Option<PathBuf>,
+        /// Écrase la sortie si elle existe déjà.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Change une clé : aperçu du diff par défaut, `--write` pour appliquer.
+    Set {
+        file: PathBuf,
+        key: String,
+        value: String,
+        #[arg(long)]
+        write: bool,
+    },
+    /// Vérifie qu'un fichier de ressources est lisible.
+    Validate { file: PathBuf },
 }
 
 #[derive(Subcommand)]
@@ -226,6 +255,77 @@ fn run(cli: Cli) -> Result<(), AppError> {
             }
             Ok(())
         }
+        Command::Resources { action } => handle_resources(root, action),
+    }
+}
+
+fn handle_resources(root: &Path, action: ResourcesAction) -> Result<(), AppError> {
+    match action {
+        ResourcesAction::Export {
+            file,
+            output,
+            force,
+        } => {
+            let path = resolve(root, &file);
+            let (document, _) = ResourceDocument::from_file(&path)?;
+            match output {
+                None => print!("{}", document.to_json()),
+                Some(output) => {
+                    let target = resolve(root, &output);
+                    if target.exists() && !force {
+                        return Err(AppError::Domain(DomainError::InvalidConfig(format!(
+                            "{} existe déjà (utilisez --force)",
+                            target.display()
+                        ))));
+                    }
+                    localize_resources::write_atomic_bytes(
+                        &target,
+                        document.to_json().as_bytes(),
+                        None,
+                    )?;
+                    println!("exporté : {}", target.display());
+                }
+            }
+            Ok(())
+        }
+        ResourcesAction::Set {
+            file,
+            key,
+            value,
+            write,
+        } => {
+            let path = resolve(root, &file);
+            let (mut document, hash) = ResourceDocument::from_file(&path)?;
+            let before = document.get(&key).map(ToString::to_string);
+            document.set(&key, &value)?;
+            println!("- {key} : {}", before.as_deref().unwrap_or("<absent>"));
+            println!("+ {key} : {value}");
+            if write {
+                document.write_atomic(Some(&hash))?;
+                println!("écrit : {}", path.display());
+            } else {
+                println!("aperçu seulement ; relancez avec --write pour appliquer");
+            }
+            Ok(())
+        }
+        ResourcesAction::Validate { file } => {
+            let path = resolve(root, &file);
+            let (document, _) = ResourceDocument::from_file(&path)?;
+            println!(
+                "fichier valide : {} ({} clés)",
+                path.display(),
+                document.entries().len()
+            );
+            Ok(())
+        }
+    }
+}
+
+fn resolve(root: &Path, path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        root.join(path)
     }
 }
 
