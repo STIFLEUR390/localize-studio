@@ -3,12 +3,16 @@
 //! Les objets imbriqués sont exposés en clés pointées (`home.title`). L'ordre du
 //! document est conservé pour éviter les diffs parasites lors d'une écriture.
 
+mod php;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
+
+pub use php::parse_php_entries;
 
 #[derive(Debug, Error)]
 pub enum ResourceError {
@@ -26,6 +30,8 @@ pub enum ResourceError {
     },
     #[error("la racine de {path} doit être un objet JSON")]
     InvalidRoot { path: PathBuf },
+    #[error("fichier PHP de ressources invalide {path} : {message}")]
+    Php { path: PathBuf, message: String },
     #[error("clé invalide : {key}")]
     InvalidKey { key: String },
     #[error("le fichier {path} a changé depuis la lecture (attendu {expected}, trouvé {actual})")]

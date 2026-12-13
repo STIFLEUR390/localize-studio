@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::fs;
 use std::path::Path;
 
 use localize_domain::{
@@ -6,7 +7,7 @@ use localize_domain::{
     ProjectConfig, ResolvedUsage, ResourceKey, UsageStatus,
 };
 use localize_extractors::{extract_file, ExtractionOutput};
-use localize_resources::ResourceDocument;
+use localize_resources::{parse_php_entries, ResourceDocument};
 use localize_storage::Database;
 
 use crate::error::AppError;
@@ -33,14 +34,53 @@ pub(crate) fn analyze_project(
     for entry in inventory.included() {
         let language = FileLanguage::from_path(Path::new(&entry.path));
         match language {
-            FileLanguage::TypeScript | FileLanguage::JavaScript | FileLanguage::Vue => {
+            FileLanguage::TypeScript
+            | FileLanguage::JavaScript
+            | FileLanguage::Vue
+            | FileLanguage::Php => {
+                if language == FileLanguage::Php && is_php_resource(&entry.path) {
+                    files_analyzed += 1;
+                    let Some(locale) = detect_locale(&entry.path, &locales) else {
+                        errors.push(format!(
+                            "{} : locale introuvable pour une ressource PHP",
+                            entry.path
+                        ));
+                        continue;
+                    };
+                    match parse_php_entries(
+                        &context.root.join(&entry.path),
+                        &fs::read_to_string(context.root.join(&entry.path)).unwrap_or_default(),
+                    ) {
+                        Ok(entries) => {
+                            let prefix = Path::new(&entry.path)
+                                .file_stem()
+                                .and_then(|stem| stem.to_str())
+                                .unwrap_or_default()
+                                .to_string();
+                            for (key, value) in entries {
+                                resources.push(ResourceKey {
+                                    key: if prefix.is_empty() {
+                                        key
+                                    } else {
+                                        format!("{prefix}.{key}")
+                                    },
+                                    locale: locale.clone(),
+                                    value,
+                                    file: entry.path.clone(),
+                                });
+                            }
+                        }
+                        Err(error) => errors.push(error.to_string()),
+                    }
+                    continue;
+                }
                 files_analyzed += 1;
                 match extract_file(&context.root, &entry.path, language) {
                     Ok(output) => merge(&mut candidates, &mut usages, output),
                     Err(error) => errors.push(error.to_string()),
                 }
             }
-            FileLanguage::Json => match detect_locale(&entry.path, &locales) {
+            FileLanguage::Json | FileLanguage::Arb => match detect_locale(&entry.path, &locales) {
                 Some(locale) => {
                     files_analyzed += 1;
                     match ResourceDocument::from_file(&context.root.join(&entry.path)) {
@@ -131,6 +171,13 @@ pub(crate) fn analyze_project(
         coverage,
         errors,
     })
+}
+
+fn is_php_resource(path: &str) -> bool {
+    let normalized = path.replace('\\', "/");
+    (normalized.starts_with("lang/") || normalized.contains("/lang/"))
+        && normalized.ends_with(".php")
+        && !normalized.ends_with(".blade.php")
 }
 
 fn all_locales(config: &ProjectConfig) -> Vec<Locale> {
@@ -266,6 +313,41 @@ mod tests {
             .candidates
             .iter()
             .any(|candidate| candidate.text == "Bonjour"));
+    }
+
+    #[test]
+    fn resolves_laravel_php_resources() {
+        let dir = tempfile::tempdir().unwrap();
+        init_project(dir.path(), InitOptions::default()).unwrap();
+        write(
+            dir.path(),
+            "lang/en/messages.php",
+            "<?php return ['welcome' => 'Welcome', 'nested' => ['title' => 'Title']];",
+        );
+        write(
+            dir.path(),
+            "lang/fr/messages.php",
+            "<?php return ['welcome' => 'Bienvenue', 'nested' => ['title' => 'Titre']];",
+        );
+        write(
+            dir.path(),
+            "app/Http/HomeController.php",
+            "<?php echo __('messages.welcome'); echo __('messages.nested.title');",
+        );
+
+        run_index(dir.path(), RunIndexOptions::default()).unwrap();
+        let report = scan_report(dir.path()).unwrap();
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert!(report.resources.iter().any(|resource| {
+            resource.key == "messages.welcome" && resource.locale.as_str() == "en"
+        }));
+        assert!(report
+            .resources
+            .iter()
+            .any(|resource| resource.key == "messages.nested.title"));
+        assert!(report.usages.iter().any(|usage| {
+            usage.key == "messages.welcome" && usage.status == UsageStatus::Resolved
+        }));
     }
 
     #[test]

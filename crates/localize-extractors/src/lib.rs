@@ -5,6 +5,7 @@
 
 mod error;
 mod js;
+mod php;
 mod scanner;
 mod vue;
 
@@ -37,6 +38,7 @@ pub fn extract_file(
             js::extract(rel, &content, 0..content.len())
         }
         FileLanguage::Vue => vue::extract(rel, &content),
+        FileLanguage::Php => php::extract(rel, &content),
         _ => ExtractionOutput::default(),
     })
 }
