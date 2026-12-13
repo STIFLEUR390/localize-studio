@@ -26,4 +26,6 @@ pub enum IndexerError {
     },
     #[error("chemin introuvable : {0}")]
     PathMissing(PathBuf),
+    #[error("limite de sécurité atteinte : {kind} ({limit})")]
+    LimitExceeded { kind: String, limit: u64 },
 }

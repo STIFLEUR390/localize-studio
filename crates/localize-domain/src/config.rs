@@ -11,6 +11,8 @@ pub const CONFIG_RELATIVE_PATH: &str = ".localize/config.json";
 pub const INDEX_RELATIVE_PATH: &str = ".localize/index.sqlite";
 
 const DEFAULT_MAX_FILE_SIZE: u64 = 1_048_576;
+const DEFAULT_MAX_ENTRIES: u64 = 200_000;
+const DEFAULT_MAX_DEPTH: u32 = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProjectConfig {
@@ -25,10 +27,24 @@ pub struct ProjectConfig {
     pub excludes: Vec<String>,
     #[serde(default = "default_max_file_size")]
     pub max_file_size: u64,
+    /// Limite de sécurité du nombre de chemins visités.
+    #[serde(default = "default_max_entries")]
+    pub max_entries: u64,
+    /// Limite de sécurité de profondeur de répertoires.
+    #[serde(default = "default_max_depth")]
+    pub max_depth: u32,
 }
 
 fn default_max_file_size() -> u64 {
     DEFAULT_MAX_FILE_SIZE
+}
+
+fn default_max_entries() -> u64 {
+    DEFAULT_MAX_ENTRIES
+}
+
+fn default_max_depth() -> u32 {
+    DEFAULT_MAX_DEPTH
 }
 
 impl ProjectConfig {
@@ -42,6 +58,8 @@ impl ProjectConfig {
             forced_includes: Vec::new(),
             excludes: Vec::new(),
             max_file_size: DEFAULT_MAX_FILE_SIZE,
+            max_entries: DEFAULT_MAX_ENTRIES,
+            max_depth: DEFAULT_MAX_DEPTH,
         }
     }
 
@@ -83,6 +101,16 @@ impl ProjectConfig {
         if self.max_file_size == 0 {
             return Err(DomainError::InvalidConfig(
                 "max_file_size doit être supérieur à 0".into(),
+            ));
+        }
+        if self.max_entries == 0 {
+            return Err(DomainError::InvalidConfig(
+                "max_entries doit être supérieur à 0".into(),
+            ));
+        }
+        if self.max_depth == 0 || self.max_depth > 256 {
+            return Err(DomainError::InvalidConfig(
+                "max_depth doit être entre 1 et 256".into(),
             ));
         }
         Ok(())

@@ -133,7 +133,17 @@ pub fn inventory(root: &Path, config: &ProjectConfig) -> Result<InventoryReport,
     let mut stack = IgnoreStack::default();
     stack.push_for_dir(&root)?;
     let mut entries = Vec::new();
-    walk(&root, &root, &rules, config, &mut stack, &mut entries)?;
+    let mut visited = 0u64;
+    walk(
+        &root,
+        &root,
+        &rules,
+        config,
+        &mut stack,
+        &mut entries,
+        0,
+        &mut visited,
+    )?;
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(InventoryReport {
         root: root.to_string_lossy().into_owned(),
@@ -148,7 +158,15 @@ fn walk(
     config: &ProjectConfig,
     stack: &mut IgnoreStack,
     entries: &mut Vec<InventoryEntry>,
+    depth: u32,
+    visited: &mut u64,
 ) -> Result<(), IndexerError> {
+    if depth > config.max_depth {
+        return Err(IndexerError::LimitExceeded {
+            kind: "profondeur de répertoires".into(),
+            limit: config.max_depth as u64,
+        });
+    }
     let mut children: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|source| IndexerError::Io {
             path: dir.to_path_buf(),
@@ -160,6 +178,13 @@ fn walk(
     children.sort();
 
     for path in children {
+        *visited += 1;
+        if *visited > config.max_entries {
+            return Err(IndexerError::LimitExceeded {
+                kind: "nombre de chemins visités".into(),
+                limit: config.max_entries,
+            });
+        }
         let rel = relative_path(root, &path);
         let metadata = match fs::symlink_metadata(&path) {
             Ok(metadata) => metadata,
@@ -185,7 +210,16 @@ fn walk(
             }
             if descend {
                 stack.push_for_dir(&path)?;
-                walk(&path, root, rules, config, stack, entries)?;
+                walk(
+                    &path,
+                    root,
+                    rules,
+                    config,
+                    stack,
+                    entries,
+                    depth + 1,
+                    visited,
+                )?;
                 stack.pop(&path);
             }
             continue;
@@ -567,6 +601,30 @@ mod tests {
         assert!(matches!(
             entry(&report, "big.ts").reason,
             Some(ExclusionReason::TooLarge { .. })
+        ));
+    }
+
+    #[test]
+    fn enforces_entry_and_depth_limits() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "a.ts", b"export {};\n");
+        write(root, "b.ts", b"export {};\n");
+        write(root, "c.ts", b"export {};\n");
+        let mut limited = config();
+        limited.max_entries = 2;
+        assert!(matches!(
+            inventory(root, &limited),
+            Err(IndexerError::LimitExceeded { .. })
+        ));
+
+        let deep = tempfile::tempdir().unwrap();
+        write(deep.path(), "nested/deep/a.ts", b"export {};\n");
+        let mut limited = config();
+        limited.max_depth = 1;
+        assert!(matches!(
+            inventory(deep.path(), &limited),
+            Err(IndexerError::LimitExceeded { .. })
         ));
     }
 
