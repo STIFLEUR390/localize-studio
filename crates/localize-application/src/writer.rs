@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use localize_writer::{ApplyResult, ChangePlan, WriterError};
 
@@ -44,6 +44,12 @@ pub fn apply_change(
 pub fn rollback_change(root: &Path, backup: &str, file: &Path) -> Result<(), AppError> {
     let context = open_project(root)?;
     Ok(localize_writer::rollback(&context.root, backup, file)?)
+}
+
+/// Résout un chemin de ressource confiné au projet.
+pub fn resolve_project_file(root: &Path, file: &Path) -> Result<PathBuf, AppError> {
+    let context = open_project(root)?;
+    Ok(localize_writer::resolve_project_path(&context.root, file)?)
 }
 
 #[cfg(test)]

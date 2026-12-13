@@ -141,6 +141,7 @@ fn scan_reports_coverage_after_index() {
 #[test]
 fn resources_export_preview_and_write_flow() {
     let dir = tempfile::tempdir().unwrap();
+    assert!(localize(dir.path(), &["init"]).status.success());
     fs::write(
         dir.path().join("fr.json"),
         "{\"home\":{\"title\":\"Accueil\"}}\n",
@@ -181,4 +182,32 @@ fn resources_export_preview_and_write_flow() {
     assert!(localize(dir.path(), &["resources", "validate", "fr.json"])
         .status
         .success());
+}
+
+#[test]
+fn resources_refuse_paths_outside_the_project() {
+    let parent = tempfile::tempdir().unwrap();
+    let dir = parent.path().join("project");
+    fs::create_dir_all(&dir).unwrap();
+    assert!(localize(&dir, &["init"]).status.success());
+    let outside = parent.path().join("outside.json");
+    fs::write(&outside, "{\"a\":\"b\"}\n").unwrap();
+    let before = fs::read_to_string(&outside).unwrap();
+
+    let write = localize(
+        &dir,
+        &[
+            "resources",
+            "set",
+            "../outside.json",
+            "a",
+            "hacked",
+            "--write",
+        ],
+    );
+    assert!(!write.status.success());
+    assert_eq!(fs::read_to_string(&outside).unwrap(), before);
+
+    let export = localize(&dir, &["resources", "export", "../outside.json"]);
+    assert!(!export.status.success());
 }

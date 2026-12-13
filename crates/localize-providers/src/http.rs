@@ -34,6 +34,9 @@ impl HttpProvider {
     fn agent(&self) -> ureq::Agent {
         ureq::AgentBuilder::new()
             .timeout(Duration::from_millis(self.config.timeout_ms))
+            // Aucune redirection : la clé API ne doit jamais suivre un Location
+            // contrôlé par un endpoint compromis.
+            .redirects(0)
             .build()
     }
 
@@ -69,6 +72,16 @@ impl Provider for HttpProvider {
         };
         match response {
             Ok(response) => {
+                let status = response.status();
+                if !(200..300).contains(&status) {
+                    return Ok(ProviderTest {
+                        message: format!(
+                            "HTTP {status} : {}",
+                            truncate(&response.into_string().unwrap_or_default(), 200)
+                        ),
+                        ..base
+                    });
+                }
                 let body: serde_json::Value =
                     response.into_json().unwrap_or(serde_json::Value::Null);
                 let count = body
@@ -121,6 +134,13 @@ impl Provider for HttpProvider {
             .send_json(payload);
         match response {
             Ok(response) => {
+                let status = response.status();
+                if !(200..300).contains(&status) {
+                    return Err(ProviderError::Status {
+                        code: status,
+                        message: truncate(&response.into_string().unwrap_or_default(), 300),
+                    });
+                }
                 let value: serde_json::Value = response
                     .into_json()
                     .map_err(|error| ProviderError::Response(error.to_string()))?;
@@ -200,6 +220,58 @@ mod tests {
         value.max_batch_items = 10;
         value.max_input_chars = 0;
         assert!(value.validate().is_err());
+    }
+
+    #[test]
+    fn does_not_follow_redirects_with_credentials() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::sync::Arc;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let stop = Arc::new(AtomicBool::new(false));
+        let server_hits = hits.clone();
+        let server_stop = stop.clone();
+        let server = std::thread::spawn(move || {
+            while !server_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        stream
+                            .set_read_timeout(Some(Duration::from_millis(200)))
+                            .ok();
+                        let mut buffer = [0u8; 2048];
+                        let _ = stream.read(&mut buffer);
+                        server_hits.fetch_add(1, Ordering::SeqCst);
+                        let response = "HTTP/1.1 302 Found\r\nLocation: /v1/models\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                        let _ = stream.write_all(response.as_bytes());
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        std::thread::sleep(Duration::from_millis(20));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        let env_name = "LOCALIZE_REDIRECT_TEST_KEY";
+        std::env::set_var(env_name, "secret");
+        let mut value = config(env_name, 100);
+        value.endpoint = format!("http://{address}/v1");
+        value.timeout_ms = 2_000;
+        let provider = HttpProvider::new(value).unwrap();
+        let result = provider.test().unwrap();
+        stop.store(true, Ordering::SeqCst);
+        server.join().unwrap();
+        assert!(!result.ok, "un 302 doit être une erreur, pas suivi");
+        assert_eq!(
+            hits.load(Ordering::SeqCst),
+            1,
+            "le client ne doit jamais suivre la redirection"
+        );
     }
 
     /// Test manuel contre un provider OpenAI-compatible local :

@@ -4,8 +4,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use localize_application::{
     apply_change, explain_ignore, init_project, open_project, preview_change, project_status,
-    rollback_change, run_index, scan_report, update_config, validate_project, AppError,
-    ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+    resolve_project_file, rollback_change, run_index, scan_report, update_config, validate_project,
+    AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
 use localize_resources::ResourceDocument;
@@ -491,12 +491,12 @@ fn handle_resources(root: &Path, action: ResourcesAction) -> Result<(), AppError
             output,
             force,
         } => {
-            let path = resolve(root, &file);
+            let path = resolve(root, &file)?;
             let (document, _) = ResourceDocument::from_file(&path)?;
             match output {
                 None => print!("{}", document.to_json()),
                 Some(output) => {
-                    let target = resolve(root, &output);
+                    let target = resolve(root, &output)?;
                     if target.exists() && !force {
                         return Err(AppError::Domain(DomainError::InvalidConfig(format!(
                             "{} existe déjà (utilisez --force)",
@@ -519,7 +519,7 @@ fn handle_resources(root: &Path, action: ResourcesAction) -> Result<(), AppError
             value,
             write,
         } => {
-            let path = resolve(root, &file);
+            let path = resolve(root, &file)?;
             let (mut document, hash) = ResourceDocument::from_file(&path)?;
             let before = document.get(&key).map(ToString::to_string);
             document.set(&key, &value)?;
@@ -534,7 +534,7 @@ fn handle_resources(root: &Path, action: ResourcesAction) -> Result<(), AppError
             Ok(())
         }
         ResourcesAction::Validate { file } => {
-            let path = resolve(root, &file);
+            let path = resolve(root, &file)?;
             let (document, _) = ResourceDocument::from_file(&path)?;
             println!(
                 "fichier valide : {} ({} clés)",
@@ -546,12 +546,9 @@ fn handle_resources(root: &Path, action: ResourcesAction) -> Result<(), AppError
     }
 }
 
-fn resolve(root: &Path, path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    }
+/// Tout chemin de ressource doit rester confiné au projet.
+fn resolve(root: &Path, path: &Path) -> Result<PathBuf, AppError> {
+    resolve_project_file(root, path)
 }
 
 fn print_last_run(status: &StatusView) {

@@ -144,6 +144,11 @@ pub fn rollback(root: &Path, backup_path: &str, file: &Path) -> Result<(), Write
     Ok(())
 }
 
+/// Canonicalise et vérifie qu'un chemin reste sous la racine du projet.
+pub fn resolve_project_path(root: &Path, file: &Path) -> Result<PathBuf, WriterError> {
+    resolve_inside(root, file)
+}
+
 fn write_backup(root: &Path, path: &Path, bytes: &[u8]) -> Result<String, WriterError> {
     let directory = root.join(".localize/backups");
     fs::create_dir_all(&directory).map_err(|source| WriterError::Io {
