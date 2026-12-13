@@ -1,4 +1,8 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+
+import { getVersion } from "@tauri-apps/api/app"
+import { relaunch } from "@tauri-apps/plugin-process"
+import { check, type Update } from "@tauri-apps/plugin-updater"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -21,6 +25,93 @@ import {
 import { useTheme } from "@/components/theme-provider"
 import { useI18n, type Language } from "@/lib/i18n"
 import type { ConfigPatch, ProjectConfig } from "@/lib/api"
+
+function UpdateCard() {
+  const { t } = useI18n()
+  const [version, setVersion] = useState("")
+  const [update, setUpdate] = useState<Update | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void getVersion()
+      .then(setVersion)
+      .catch(() => setVersion(""))
+  }, [])
+
+  async function findUpdate() {
+    setBusy(true)
+    setError(null)
+    setStatus(null)
+    setUpdate(null)
+    try {
+      const found = await check()
+      setUpdate(found)
+      setStatus(
+        found
+          ? t("updates.available", { version: found.version })
+          : t("updates.upToDate")
+      )
+      return found
+    } catch (caught) {
+      setError(String(caught))
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function install() {
+    if (!update) return
+    setBusy(true)
+    setError(null)
+    try {
+      setStatus(t("updates.downloading"))
+      await update.downloadAndInstall()
+      await relaunch()
+    } catch (caught) {
+      setError(String(caught))
+      setStatus(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("updates.title")}</CardTitle>
+        <CardDescription>
+          {t("updates.version")} : {version || "…"}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => void findUpdate()}
+          >
+            {busy ? t("updates.checking") : t("updates.check")}
+          </Button>
+          <Button disabled={busy || !update} onClick={() => void install()}>
+            {t("updates.install")}
+          </Button>
+          {status ? (
+            <span className="text-sm text-muted-foreground">{status}</span>
+          ) : null}
+        </div>
+        {update?.body ? (
+          <pre className="max-h-40 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
+            {update.body}
+          </pre>
+        ) : null}
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      </CardContent>
+    </Card>
+  )
+}
 
 function splitList(value: string) {
   return value
@@ -51,9 +142,7 @@ export function SettingsPage({
   const [includes, setIncludes] = useState(
     config?.forced_includes.join("\n") ?? ""
   )
-  const [excludes, setExcludes] = useState(
-    config?.excludes.join("\n") ?? ""
-  )
+  const [excludes, setExcludes] = useState(config?.excludes.join("\n") ?? "")
   const [maxSize, setMaxSize] = useState(
     String(config?.max_file_size ?? 1048576)
   )
@@ -168,9 +257,7 @@ export function SettingsPage({
               </div>
             </div>
             <div className="max-w-60 space-y-2">
-              <Label htmlFor="settings-max">
-                {t("settings.maxFileSize")}
-              </Label>
+              <Label htmlFor="settings-max">{t("settings.maxFileSize")}</Label>
               <Input
                 id="settings-max"
                 type="number"
@@ -213,14 +300,13 @@ export function SettingsPage({
                 {t("settings.reinit")}
               </Button>
               {message ? (
-                <span className="text-sm text-muted-foreground">
-                  {message}
-                </span>
+                <span className="text-sm text-muted-foreground">{message}</span>
               ) : null}
             </div>
           </CardContent>
         </Card>
       )}
+      <UpdateCard />
     </div>
   )
 }

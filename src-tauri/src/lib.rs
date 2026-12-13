@@ -1,4 +1,5 @@
 use tauri::webview::PageLoadEvent;
+use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_plugin_opener::OpenerExt;
 
@@ -36,6 +37,16 @@ fn external_navigation_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin
 pub fn run() {
     let mut builder = tauri::Builder::default();
 
+    // Une seule instance : la seconde passe la main puis se ferme, et la fenêtre
+    // existante revient au premier plan. Doit être enregistré en premier.
+    builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+
     // Uniquement en développement : le bridge MCP est non authentifié et ne doit
     // jamais être embarqué dans une build de production.
     #[cfg(debug_assertions)]
@@ -58,6 +69,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(external_navigation_plugin())
         .invoke_handler(tauri::generate_handler![
             commands::localize_status,

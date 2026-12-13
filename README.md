@@ -6,11 +6,15 @@ Localize Studio sert à **savoir ce qui doit être localisé, où les traduction
 
 Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministes font foi ; l'IA propose, elle ne valide pas.
 
+**Guide d'utilisation illustré :** [`docs/guide/`](docs/guide/) — aussi publié sur le [wiki](https://github.com/STIFLEUR390/localize-studio/wiki).
+
 ## Statut
 
 **Phases 0–8 livrées.** Le moteur, le CLI, le Desktop, les providers IA, les workflows pro et le serveur MCP stdio sont en place. Le MCP expose lecture/validation et écriture uniquement via `preview_change_plan` + `apply_change_plan` (hash et confirmation). Voir [`docs/18-MCP.md`](docs/18-MCP.md).
 
-Prochaines étapes : packaging et signature de release, extension des formats en écriture (YAML/PO/PHP), durcissement continu et retours utilisateurs.
+**v0.1.0 — première release publique.** Exécutables Windows (NSIS + portable), macOS (Intel et Apple Silicon) et Linux (AppImage, `.deb`, `.rpm`) construits par GitHub Actions, mise à jour intégrée signée (minisign) et instance unique. Voir [Distribution](#distribution).
+
+Prochaines étapes : extension des formats en écriture (YAML/PO/PHP), remplacement des textes en attribut et hors template, durcissement continu et retours utilisateurs.
 
 ## Le problème visé
 
@@ -60,6 +64,44 @@ cargo build -p localize-cli
 ```
 
 Le frontend seul suffit pour travailler l'UI ; la CSP et les appels Rust ne se valident qu'avec `bun run tauri dev`. Le moteur `crates/` est un workspace Cargo distinct de l'application Tauri.
+
+### Construire un paquet local
+
+L'application embarque la mise à jour automatique : un build de paquet doit être signé.
+
+```bash
+# clé unique du projet, hors dépôt
+bun tauri signer generate -w ~/.config/localize-studio/updater.key
+
+TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.config/localize-studio/updater.key)" \
+  bun tauri build
+```
+
+Sans `TAURI_SIGNING_PRIVATE_KEY`, `bun tauri build` échoue dès la création des artefacts de mise à jour (`createUpdaterArtifacts`).
+
+## Distribution
+
+Le workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) construit les exécutables sur poussoir de tag `v*` (ou manuellement) via `tauri-action`, en parallèle sur quatre cibles :
+
+| Cible | Artefacts |
+|---|---|
+| Windows | `.exe` NSIS, `.msi` implicite, binaire portable |
+| macOS | `.dmg` Intel et Apple Silicon (signature ad-hoc) |
+| Linux | `.AppImage`, `.deb`, `.rpm` |
+
+Chaque build produit aussi les archives de mise à jour (`.tar.gz` / `.zip` + `.sig`) et un `latest.json` publié dans la release. Les assets sont attachés à la release (brouillon par défaut), avec `latest.json` pointant sur `…/releases/latest/download/`.
+
+### Mise à jour intégrée
+
+- Plugin `tauri-plugin-updater` (`@tauri-apps/plugin-updater` côté webview) + `tauri-plugin-process` pour le redémarrage.
+- Endpoint : `https://github.com/STIFLEUR390/localize-studio/releases/latest/download/latest.json`.
+- Vérification manuelle dans l'application : **Paramètres → Application → Vérifier les mises à jour**, puis **Installer et redémarrer**.
+- Les paquets sont vérifiés par signature minisign : la clé publique est dans `src-tauri/tauri.conf.json`, la clé privée vit **hors du dépôt** et dans le secret GitHub `TAURI_SIGNING_PRIVATE_KEY`.
+- Aucune vérification automatique au démarrage : rien n'est envoyé au réseau sans action explicite.
+
+### Instance unique
+
+`tauri-plugin-single-instance` est enregistré en premier dans `src-tauri/src/lib.rs` : lancer une seconde instance passe la main à la première (fenêtre restaurée et mise au premier plan) puis se ferme, sans second accès concurrent au même projet ni conflit SQLite.
 
 ## Documentation
 

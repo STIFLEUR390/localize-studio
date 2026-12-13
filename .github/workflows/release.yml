@@ -59,7 +59,7 @@ jobs:
       - name: Install Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: Install Linux system dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -76,12 +76,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APPLE_SIGNING_IDENTITY: ${{ startsWith(matrix.platform, 'macos-') && '-' || '' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
           tagName: v__VERSION__
           releaseName: v__VERSION__
           releaseBody: |
-            See the assets below to download this version.
-            The Windows portable executable requires the Microsoft Edge WebView2 Runtime.
+            Localize Studio desktop (Tauri). Les mises à jour sont vérifiées dans
+            l'application : Paramètres → Application → Vérifier les mises à jour.
+
+            - `latest.json` alimente la mise à jour automatique (signature minisign).
+            - Windows : l'installeur NSIS signe la mise à jour ; l'exécutable portable
+              nécessite le runtime Microsoft Edge WebView2.
+            - macOS : build ad-hoc (non notarié), Gatekeeper demande une confirmation.
+            - Linux : AppImage, `.deb`, `.rpm`.
           releaseDraft: true
           prerelease: false
           generateReleaseNotes: true
@@ -89,7 +96,7 @@ jobs:
           args: ${{ matrix.args }}
           releaseAssetNamePattern: ${{ matrix.assetPattern }}
           uploadPlainBinary: ${{ matrix.uploadPlainBinary }}
-          uploadUpdaterJson: false
+          uploadUpdaterJson: true
 
       - name: Upload Windows portable executable
         if: matrix.portableUpload

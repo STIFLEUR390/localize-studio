@@ -28,6 +28,9 @@ tauri-plugin-mcp-bridge = "0.13.3"
 localize-application = { version = "0.1.0", path = "../crates/localize-application" }
 localize-domain = { version = "0.1.0", path = "../crates/localize-domain" }
 localize-writer = { version = "0.1.0", path = "../crates/localize-writer" }
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
