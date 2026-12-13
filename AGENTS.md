@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Tauri 2 desktop app: React 19 + Vite 8 + Tailwind 4 + shadcn (`base-nova` style) frontend, Rust backend in `src-tauri/`.
-`README.md` is still the Vite template boilerplate — trust `package.json` and `src-tauri/tauri.conf.json` instead.
+`README.md` documents the product intent and current state; `package.json` and `src-tauri/tauri.conf.json` remain the source of truth for the stack.
 
 ## Commands
 
@@ -18,7 +18,8 @@ No test runner is configured. Verify with `bun run lint` → `bun run typecheck`
 
 - The main window is created `visible: false` and shown from `src-tauri/src/lib.rs` `on_page_load` once the page reports `Finished`. A blank window on launch means that hook didn't run — don't add another `show()` call.
 - External links are handled twice on purpose: `external_navigation_plugin` in `lib.rs` (navigation, internal hosts allowlisted there) and `ExternalLinkGuard` (in-app anchor clicks via `plugin-opener`). Add new protocols/hosts in both places.
-- Frontend → Rust: `greet` in `lib.rs` is the only command, registered in `generate_handler!`. Call it with `trackedInvoke()` from `@/lib/tauri` (emits dev debug events), not raw `invoke`.
+- Frontend → Rust: **no command is registered yet.** The template's `greet` was removed; the first real use cases (project status, index) land in phase 1. When adding one, call it with `trackedInvoke()` from `@/lib/tauri` (it emits dev debug events), not raw `invoke`.
+- Security: `tauri.conf.json` sets `app.security.csp` (prod) and `devCsp` (Vite on `localhost:3000`). Tauri injects its own asset nonces/hashes — never hardcode them. Any `invoke` fails if `connect-src` loses `ipc: http://ipc.localhost`. Do not revert to `"csp": null`: the app renders content coming from untrusted repositories.
 - `DebugPanel` is dev-only (`import.meta.env.DEV`) and listens for the window custom event `ctui:debug` from `src/lib/debug-events.ts`. Rust logging goes to stdout, log dir, and webview (`attachConsole`).
 - New Tauri plugin permissions must be declared in `src-tauri/capabilities/default.json` (window label `main`).
 - Imports use `@/*` → `src/*` (alias in both `vite.config.ts` and `tsconfig.app.json`).

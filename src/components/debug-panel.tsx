@@ -702,6 +702,8 @@ export function DebugPanel() {
   const highlightTimeoutsRef = React.useRef<number[]>([])
 
   React.useEffect(() => {
+    // shortcut: dev-only capability probe read on mount; drop with the debug panel
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTauriReady(isTauri())
   }, [])
 
@@ -721,6 +723,7 @@ export function DebugPanel() {
     const savedSide = window.sessionStorage.getItem(DEBUG_PANEL_SIDE_KEY)
 
     if (savedSide && isDebugPanelSide(savedSide)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPanelSide(savedSide)
     }
 
@@ -841,7 +844,7 @@ export function DebugPanel() {
     function refreshSystemDefaults() {
       const resolved = new Intl.DateTimeFormat().resolvedOptions()
       const localeChain = getLocaleChain()
-      let region: string | null = null
+      let region: string | null
 
       try {
         region = new Intl.Locale(resolved.locale).region ?? null
