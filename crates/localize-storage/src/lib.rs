@@ -2,6 +2,7 @@
 
 mod database;
 mod error;
+mod extraction;
 mod files;
 mod migrations;
 mod projects;
@@ -9,6 +10,7 @@ mod runs;
 
 pub use database::Database;
 pub use error::StorageError;
+pub use extraction::ExtractionRepository;
 pub use files::FileRepository;
 pub use projects::{ProjectRecord, ProjectRepository};
 pub use runs::{IndexRunRecord, IndexRunRepository};

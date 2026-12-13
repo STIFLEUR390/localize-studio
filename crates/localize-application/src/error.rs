@@ -34,4 +34,10 @@ pub enum AppError {
     Indexer(#[from] IndexerError),
     #[error("stockage : {0}")]
     Storage(#[from] StorageError),
+    #[error("extraction : {0}")]
+    Extractor(#[from] localize_extractors::ExtractError),
+    #[error("ressources : {0}")]
+    Resource(#[from] localize_resources::ResourceError),
+    #[error("aucune analyse disponible ; lancez `localize index`")]
+    NoExtraction,
 }

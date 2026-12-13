@@ -70,6 +70,11 @@ pub fn run_index(root: &Path, options: RunIndexOptions) -> Result<IndexReport, A
     let all_files = database.files().list(&project.id)?;
     GraphRepository::new(&database).sync_project_files(&project.id, &all_files)?;
 
+    let extraction = crate::extraction::analyze_project(&context, &report)?;
+    database
+        .extraction_runs()
+        .insert(&project.id, &extraction)?;
+
     let ignored: Vec<InventoryEntry> = report
         .entries
         .iter()

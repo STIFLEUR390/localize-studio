@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::Connection;
 
 use crate::error::StorageError;
+use crate::extraction::ExtractionRepository;
 use crate::files::FileRepository;
 use crate::migrations::MIGRATIONS;
 use crate::projects::ProjectRepository;
@@ -55,6 +56,10 @@ impl Database {
 
     pub fn index_runs(&self) -> IndexRunRepository<'_> {
         IndexRunRepository::new(&self.conn)
+    }
+
+    pub fn extraction_runs(&self) -> ExtractionRepository<'_> {
+        ExtractionRepository::new(&self.conn)
     }
 
     fn configure(&self) -> Result<(), StorageError> {

@@ -409,8 +409,10 @@ name = "localize-application"
 version = "0.1.0"
 dependencies = [
  "localize-domain",
+ "localize-extractors",
  "localize-graph",
  "localize-indexer",
+ "localize-resources",
  "localize-storage",
  "serde",
  "serde_json",

@@ -9,6 +9,8 @@ localize-domain = { workspace = true }
 localize-indexer = { workspace = true }
 localize-storage = { workspace = true }
 localize-graph = { workspace = true }
+localize-extractors = { workspace = true }
+localize-resources = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

@@ -70,4 +70,16 @@ CREATE INDEX graph_edges_source ON graph_edges(project_id, source_id);
 CREATE INDEX graph_edges_target ON graph_edges(project_id, target_id);
 "#,
     ),
+    (
+        3,
+        r#"
+CREATE TABLE extraction_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    generated_at INTEGER NOT NULL,
+    report TEXT NOT NULL
+);
+CREATE INDEX extraction_runs_project ON extraction_runs(project_id, id DESC);
+"#,
+    ),
 ];
