@@ -27,3 +27,14 @@ Commande Rust `greet`, composant `Greet`, rendu dans le dashboard : supprimés. 
 - Éditeur de code / vue diff : CodeMirror vs Monaco.
 - Verrou projet : `localize index` en CLI pendant que le Desktop a SQLite ouvert.
 - Préservation de format des ressources (patch textuel vs re-sérialisation), notamment PHP array de Laravel.
+
+## 2026-12-13 — CodeGraph Rust / colbymchenry : étude sans embarquement
+
+Deux projets étudiés pour la phase 0 :
+
+- **colbymchenry/codegraph** (MIT, ~80 k étoiles) : noyau Rust + couche TypeScript, SQLite, tree-sitter, 20+ langages, 100 % local, CLI et serveur MCP, auto-sync par watcher. Produit complet et très actif (~2 100 commits), mais ce n'est pas une bibliothèque intégrable : l'adopter voudrait dire dépendre de son binaire, de son schéma et de son rythme de release.
+- **sunerpy/codegraph-rust** (MIT, ~28 étoiles) : tree-sitter + SQLite/FTS5, CLI + MCP + viewer, sorties golden déterministes, non publié sur crates.io, workspace Rust lourd.
+
+**Décidé :** ne pas embarquer CodeGraph. Réutiliser les idées qui nous servent (SQLite + tables d'arêtes + FTS5, contrats déterministes, MCP au-dessus des cas d'usage), garder le moteur centré sur la localisation, et laisser un CodeGraph externe disponible comme MCP d'exploration du code pour les agents — sans dépendance runtime.
+
+**Conséquence :** pas de duplication de l'index complet du dépôt ni de résolution de call graph généraliste. Notre graphe reste ciblé code ↔ chaînes ↔ clés ↔ ressources. À revoir si un besoin de résolution cross-fichier généraliste devient mesurable.
