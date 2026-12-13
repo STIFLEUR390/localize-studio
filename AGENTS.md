@@ -14,7 +14,8 @@ Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not us
 - `bun run typecheck` (`tsc --noEmit`), `bun run lint`, `bun run build` (`tsc -b && vite build`), `bun run format` (Prettier).
 - Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
 - Core Rust + CLI (workspace racine, séparé de `src-tauri/`) : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo build -p localize-cli` → `target/debug/localize`.
-- CLI : `localize init`, `localize config [--json] [set <clé> <valeur>]`, `localize index [--full] [--path <sous-chemin>] [--json]`, `localize scan [--json]`, `localize status [--json]`, `localize explain-ignore <chemin> [--json]`, `localize resources export|validate|set ...`. Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration invalide.
+- CLI : `localize init`, `localize config [--json] [set <clé> <valeur>]`, `localize index [--full] [--path <sous-chemin>] [--json]`, `localize scan [--json]`, `localize status [--json]`, `localize explain-ignore <chemin> [--json]`, `localize resources export|validate|set ...`, `localize validate [--json]`. Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration invalide, `3` problèmes QA.
+- Desktop : pages dans `src/pages/` (`dashboard`, `explorer`, `editor`, `qa`, `settings`), client typé dans `src/lib/api.ts`, i18n FR/EN dans `src/lib/i18n.tsx`. Toutes les commandes Tauri sont dans `src-tauri/src/commands.rs`.
 
 No test runner is configured for the frontend. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed and `cargo test --workspace` when the core changed.
 
@@ -53,7 +54,7 @@ Serveur `@hypothesi/tauri-mcp-server` (binaire `mcp-server-tauri`, installé glo
 
 - The main window is created `visible: false` and shown from `src-tauri/src/lib.rs` `on_page_load` once the page reports `Finished`. A blank window on launch means that hook didn't run — don't add another `show()` call.
 - External links are handled twice on purpose: `external_navigation_plugin` in `lib.rs` (navigation, internal hosts allowlisted there) and `ExternalLinkGuard` (in-app anchor clicks via `plugin-opener`). Add new protocols/hosts in both places.
-- Frontend → Rust: **no command is registered yet.** The template's `greet` was removed; the first real use cases (project status, index) land in phase 1. When adding one, call it with `trackedInvoke()` from `@/lib/tauri` (it emits dev debug events), not raw `invoke`.
+- Frontend → Rust : `src-tauri/src/commands.rs` expose `localize_status/config/init/update_config/index/scan/validate/preview/apply/rollback`, enregistrées via `invoke_handler` dans `lib.rs`. Toujours les appeler avec `trackedInvoke()` de `@/lib/tauri` (il émet les événements de debug), jamais `invoke` brut.
 - Security: `tauri.conf.json` sets `app.security.csp` (prod) and `devCsp` (Vite on `localhost:3000`). Tauri injects its own asset nonces/hashes — never hardcode them. Any `invoke` fails if `connect-src` loses `ipc: http://ipc.localhost`. Do not revert to `"csp": null`: the app renders content coming from untrusted repositories.
 - `DebugPanel` is dev-only (`import.meta.env.DEV`) and listens for the window custom event `ctui:debug` from `src/lib/debug-events.ts`. Rust logging goes to stdout, log dir, and webview (`attachConsole`).
 - New Tauri plugin permissions must be declared in `src-tauri/capabilities/default.json` (window label `main`).

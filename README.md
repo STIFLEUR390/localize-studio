@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 2 livrée.** Le moteur Rust (workspace `crates/`) initialise un projet, inventorie les fichiers avec une raison d'exclusion, indexe de façon incrémentale dans SQLite, maintient le graphe de containment, extrait les appels i18n et textes en dur (JavaScript/TypeScript/Vue), importe les ressources JSON par locale, résout les clés et calcule la couverture. Aucune écriture de traduction en masse ni UI ne sont encore livrées (phases 3 et 4).
+**Phase 3 livrée.** Le desktop expose le moteur : tableau de bord, explorateur de chaînes/usages/ressources, éditeur avec aperçu de diff, application sous précondition de hash et rollback, QA déterministe (clés, placeholders, orphelines, doublons) et paramètres. L'interface est disponible en français et en anglais. Aucun provider IA n'est encore branché (phase 4).
 
-Prochaine étape : phase 3 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — écrans desktop, QA déterministe, diff/rollback.
+Prochaine étape : phase 4 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — contexte produit, glossaire et providers IA optionnels.
 
 ## Le problème visé
 

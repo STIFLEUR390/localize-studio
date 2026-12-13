@@ -19,7 +19,7 @@ export function AppHeader({
   onRefresh: () => void
   onIndex: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language, setLanguage } = useI18n()
   const { theme, setTheme } = useTheme()
   const dark = theme === "dark"
 
@@ -44,6 +44,15 @@ export function AppHeader({
         </Button>
         <Button size="sm" onClick={onIndex} disabled={!root || busy}>
           {busy ? t("common.indexing") : t("common.indexNow")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={t("settings.uiLanguage")}
+          title={t("settings.uiLanguage")}
+          onClick={() => setLanguage(language === "fr" ? "en" : "fr")}
+        >
+          {language.toUpperCase()}
         </Button>
         <Button
           variant="ghost"
