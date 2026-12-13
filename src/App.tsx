@@ -12,6 +12,7 @@ import {
 } from "@/lib/api"
 import type { TranslationKey } from "@/lib/i18n"
 import { DashboardPage } from "@/pages/dashboard"
+import { ExplorerPage } from "@/pages/explorer"
 
 const STORAGE_KEY = "localize.project-root"
 
@@ -147,6 +148,13 @@ export default function App() {
                   initialise(path, source, targets, false)
                 }
                 onIndex={runIndex}
+              />
+            ) : null}
+            {page === "explorer" ? (
+              <ExplorerPage
+                scan={scan}
+                busy={busy}
+                onRefresh={() => void load(root)}
               />
             ) : null}
           </main>
