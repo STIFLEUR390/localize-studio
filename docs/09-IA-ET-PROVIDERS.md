@@ -87,3 +87,13 @@ Les règles explicites et décisions confirmées priment toujours.
 - Limites de taille, débit et coût configurables.
 - Cache des réponses si autorisé.
 - Aucun appel IA requis pour ouvrir le projet, indexer, éditer ou valider structurellement.
+
+## 9. Implémentation phase 4
+
+- Configuration dans `.localize/providers.json` : id, nom, endpoint, modèle, **nom de variable d'environnement** contenant la clé, timeout, `max_input_chars`, `max_batch_items`, actif ou non. Aucune clé n'est écrite dans le dépôt.
+- Endpoint accepté en HTTPS, ou HTTP uniquement pour `localhost`/`127.0.0.1` (provider local). Timeout borné 1–120 s, entrée ≤ 100 000 caractères, lot ≤ 500.
+- `test` interroge `GET /models` et renvoie latence + nombre de modèles ; `complete` appelle `POST /chat/completions` avec timeout et limite d'entrée.
+- Le prompt est construit côté Rust et affichable avant envoi : locales, profil, glossaire de la locale cible, règles de placeholders, texte source délimité comme donnée.
+- Toute suggestion est validée (placeholder manquant/extra, forme interdite, vide) avant d'être proposée ; elle n'écrit jamais de fichier. L'écriture passe par le writer (plan + diff + hash + rollback).
+- Traduction en lot : uniquement les clés sans ressource dans la locale cible, limite `max_batch_items`, erreurs partielles conservées, `skipped` explicite.
+- Test manuel réel : `LOCALIZE_TEST_BASE_URL=... LOCALIZE_TEST_API_KEY=... cargo test -p localize-providers live_provider_round_trip -- --ignored`.

@@ -188,4 +188,40 @@ mod tests {
         let test = provider.test().unwrap_err();
         assert!(matches!(test, ProviderError::MissingKey(_)));
     }
+
+    #[test]
+    fn validates_limits_and_timeouts() {
+        let mut value = config("LOCALIZE_TEST_KEY", 100);
+        value.timeout_ms = 0;
+        assert!(value.validate().is_err());
+        value.timeout_ms = 5_000;
+        value.max_batch_items = 0;
+        assert!(value.validate().is_err());
+        value.max_batch_items = 10;
+        value.max_input_chars = 0;
+        assert!(value.validate().is_err());
+    }
+
+    /// Test manuel contre un provider OpenAI-compatible local :
+    /// `LOCALIZE_TEST_BASE_URL=... LOCALIZE_TEST_API_KEY=... \
+    ///  cargo test -p localize-providers live_provider_round_trip -- --ignored`
+    #[test]
+    #[ignore = "requires LOCALIZE_TEST_BASE_URL and LOCALIZE_TEST_API_KEY"]
+    fn live_provider_round_trip() {
+        let base = std::env::var("LOCALIZE_TEST_BASE_URL").expect("LOCALIZE_TEST_BASE_URL requis");
+        let key = std::env::var("LOCALIZE_TEST_API_KEY").expect("LOCALIZE_TEST_API_KEY requis");
+        let env_name = "LOCALIZE_LIVE_PROVIDER_KEY";
+        std::env::set_var(env_name, key);
+        let mut value = config(env_name, 8_000);
+        value.endpoint = base;
+        value.model = std::env::var("LOCALIZE_TEST_MODEL").unwrap_or_else(|_| "auto".to_string());
+        value.timeout_ms = 60_000;
+        let provider = HttpProvider::new(value).unwrap();
+        let test = provider.test().unwrap();
+        assert!(test.ok, "test provider échoué : {}", test.message);
+        let reply = provider
+            .complete("Translate to French. Return only the translation.", "Hello")
+            .unwrap();
+        assert!(!reply.trim().is_empty(), "réponse vide");
+    }
 }
