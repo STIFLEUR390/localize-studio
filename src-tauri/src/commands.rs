@@ -1,11 +1,18 @@
 use std::path::Path;
 
 use localize_application::{
-    apply_change, init_project, open_project, preview_change, project_status, rollback_change,
-    run_index, scan_report, update_config, validate_project, AppError, ConfigPatch, InitOptions,
-    RunIndexOptions, StatusView,
+    add_glossary_term, apply_change, delete_provider, glossary, init_project,
+    load_project_profile, open_project, preview_change, project_status, providers,
+    refresh_project_profile, remove_glossary_term, rollback_change, run_index,
+    save_project_profile, save_provider, scan_report, suggest_destination, test_provider,
+    translate_batch, translate_string, translation_prompt, update_config, validate_project,
+    AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
-use localize_domain::{ExtractionReport, IndexReport, Issue, Locale, ProjectConfig};
+use localize_domain::{
+    BatchResult, DestinationSuggestion, ExtractionReport, GlossaryTerm, IndexReport, Issue, Locale,
+    ProjectConfig, ProjectProfile, PromptPreview, ProviderConfig, ProviderTest,
+    TranslationSuggestion,
+};
 use localize_writer::{ApplyResult, ChangePlan};
 use serde::Deserialize;
 
@@ -167,4 +174,133 @@ pub async fn localize_rollback(
     file: String,
 ) -> CmdResult<()> {
     blocking(move || rollback_change(Path::new(&root), &backup, Path::new(&file))).await
+}
+
+#[tauri::command]
+pub async fn localize_profile(root: String) -> CmdResult<ProjectProfile> {
+    blocking(move || load_project_profile(Path::new(&root))).await
+}
+
+#[tauri::command]
+pub async fn localize_profile_refresh(root: String) -> CmdResult<ProjectProfile> {
+    blocking(move || refresh_project_profile(Path::new(&root))).await
+}
+
+#[tauri::command]
+pub async fn localize_profile_save(
+    root: String,
+    profile: ProjectProfile,
+) -> CmdResult<ProjectProfile> {
+    blocking(move || save_project_profile(Path::new(&root), profile)).await
+}
+
+#[tauri::command]
+pub async fn localize_glossary(root: String) -> CmdResult<Vec<GlossaryTerm>> {
+    blocking(move || glossary(Path::new(&root))).await
+}
+
+#[tauri::command]
+pub async fn localize_glossary_add(
+    root: String,
+    term: GlossaryTerm,
+) -> CmdResult<Vec<GlossaryTerm>> {
+    blocking(move || add_glossary_term(Path::new(&root), term)).await
+}
+
+#[tauri::command]
+pub async fn localize_glossary_remove(
+    root: String,
+    term: String,
+    locale: String,
+) -> CmdResult<Vec<GlossaryTerm>> {
+    blocking(move || {
+        let locale = locale.parse::<Locale>()?;
+        remove_glossary_term(Path::new(&root), &term, &locale)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn localize_providers(root: String) -> CmdResult<Vec<ProviderConfig>> {
+    blocking(move || providers(Path::new(&root))).await
+}
+
+#[tauri::command]
+pub async fn localize_provider_save(
+    root: String,
+    provider: ProviderConfig,
+) -> CmdResult<Vec<ProviderConfig>> {
+    blocking(move || save_provider(Path::new(&root), provider)).await
+}
+
+#[tauri::command]
+pub async fn localize_provider_delete(
+    root: String,
+    id: String,
+) -> CmdResult<Vec<ProviderConfig>> {
+    blocking(move || delete_provider(Path::new(&root), &id)).await
+}
+
+#[tauri::command]
+pub async fn localize_provider_test(root: String, id: String) -> CmdResult<ProviderTest> {
+    blocking(move || test_provider(Path::new(&root), &id)).await
+}
+
+#[tauri::command]
+pub async fn localize_translation_prompt(
+    root: String,
+    target: String,
+    key: String,
+    text: String,
+    context: String,
+) -> CmdResult<PromptPreview> {
+    blocking(move || {
+        let target = target.parse::<Locale>()?;
+        translation_prompt(Path::new(&root), target, key, text, context)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn localize_translate(
+    root: String,
+    provider: String,
+    target: String,
+    key: String,
+    text: String,
+    context: String,
+) -> CmdResult<TranslationSuggestion> {
+    blocking(move || {
+        let target = target.parse::<Locale>()?;
+        translate_string(Path::new(&root), &provider, target, key, text, context)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn localize_translate_batch(
+    root: String,
+    provider: String,
+    target: String,
+    limit: Option<usize>,
+) -> CmdResult<BatchResult> {
+    blocking(move || {
+        let target = target.parse::<Locale>()?;
+        translate_batch(Path::new(&root), &provider, target, limit)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn localize_destination(
+    root: String,
+    target: String,
+    text: String,
+    key: Option<String>,
+) -> CmdResult<DestinationSuggestion> {
+    blocking(move || {
+        let target = target.parse::<Locale>()?;
+        suggest_destination(Path::new(&root), target, text, key)
+    })
+    .await
 }

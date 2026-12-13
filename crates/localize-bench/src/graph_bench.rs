@@ -57,7 +57,11 @@ pub fn run() -> Result<(), String> {
 
     let start = Instant::now();
     for _ in 0..LOOKUPS {
-        black_box(graph.children(project_node.id).map_err(|error| error.to_string())?);
+        black_box(
+            graph
+                .children(project_node.id)
+                .map_err(|error| error.to_string())?,
+        );
     }
     let sqlite_lookup = start.elapsed();
 

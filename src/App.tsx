@@ -18,6 +18,7 @@ import { EditorPage } from "@/pages/editor"
 import { ExplorerPage } from "@/pages/explorer"
 import { QaPage } from "@/pages/qa"
 import { SettingsPage } from "@/pages/settings"
+import { TranslationPage } from "@/pages/translation"
 
 const STORAGE_KEY = "localize.project-root"
 
@@ -25,6 +26,7 @@ const TITLES: Record<Page, TranslationKey> = {
   dashboard: "dashboard.title",
   explorer: "explorer.title",
   editor: "editor.title",
+  translation: "translation.title",
   qa: "qa.title",
   settings: "settings.title",
 }
@@ -200,6 +202,14 @@ export default function App() {
                 scan={scan}
                 config={config}
                 onChanged={() => load(root)}
+              />
+            ) : null}
+            {page === "translation" ? (
+              <TranslationPage
+                key={root}
+                root={root}
+                scan={scan}
+                config={config}
               />
             ) : null}
             {page === "qa" ? (

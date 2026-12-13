@@ -1,5 +1,6 @@
 import {
   FolderSearchIcon,
+  LanguagesIcon,
   LayoutDashboardIcon,
   PencilLineIcon,
   Settings2Icon,
@@ -23,12 +24,19 @@ import {
 } from "@/components/ui/sidebar"
 import { useI18n, type TranslationKey } from "@/lib/i18n"
 
-export type Page = "dashboard" | "explorer" | "editor" | "qa" | "settings"
+export type Page =
+  | "dashboard"
+  | "explorer"
+  | "editor"
+  | "translation"
+  | "qa"
+  | "settings"
 
 const ITEMS: { page: Page; label: TranslationKey; icon: LucideIcon }[] = [
   { page: "dashboard", label: "nav.dashboard", icon: LayoutDashboardIcon },
   { page: "explorer", label: "nav.explorer", icon: FolderSearchIcon },
   { page: "editor", label: "nav.editor", icon: PencilLineIcon },
+  { page: "translation", label: "nav.translation", icon: LanguagesIcon },
   { page: "qa", label: "nav.qa", icon: ShieldCheckIcon },
   { page: "settings", label: "nav.settings", icon: Settings2Icon },
 ]

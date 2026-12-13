@@ -11,7 +11,7 @@ pub struct Evidence {
 }
 
 /// Profil produit fondé sur des preuves, jamais sur une invention du modèle.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProjectProfile {
     pub summary: String,
     pub domain: String,
@@ -21,20 +21,6 @@ pub struct ProjectProfile {
     /// Vrai seulement après validation humaine.
     pub confirmed: bool,
     pub updated_at: i64,
-}
-
-impl Default for ProjectProfile {
-    fn default() -> Self {
-        Self {
-            summary: String::new(),
-            domain: String::new(),
-            audience: String::new(),
-            tone: String::new(),
-            evidence: Vec::new(),
-            confirmed: false,
-            updated_at: 0,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

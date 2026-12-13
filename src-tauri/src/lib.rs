@@ -69,6 +69,20 @@ pub fn run() {
             commands::localize_preview,
             commands::localize_apply,
             commands::localize_rollback,
+            commands::localize_profile,
+            commands::localize_profile_refresh,
+            commands::localize_profile_save,
+            commands::localize_glossary,
+            commands::localize_glossary_add,
+            commands::localize_glossary_remove,
+            commands::localize_providers,
+            commands::localize_provider_save,
+            commands::localize_provider_delete,
+            commands::localize_provider_test,
+            commands::localize_translation_prompt,
+            commands::localize_translate,
+            commands::localize_translate_batch,
+            commands::localize_destination,
         ])
         .on_page_load(|webview, payload| {
             if webview.label() == "main" && matches!(payload.event(), PageLoadEvent::Finished) {

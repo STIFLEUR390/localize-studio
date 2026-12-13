@@ -158,6 +158,83 @@ export type ApplyResult = {
   file_hash: string
 }
 
+export type Evidence = {
+  source: string
+  excerpt: string
+}
+
+export type ProjectProfile = {
+  summary: string
+  domain: string
+  audience: string
+  tone: string
+  evidence: Evidence[]
+  confirmed: boolean
+  updated_at: number
+}
+
+export type GlossaryTerm = {
+  source_term: string
+  locale: string
+  preferred: string
+  forbidden: string[]
+  definition: string
+  notes: string
+}
+
+export type ProviderConfig = {
+  id: string
+  name: string
+  endpoint: string
+  model: string
+  api_key_env: string
+  timeout_ms: number
+  max_input_chars: number
+  max_batch_items: number
+  enabled: boolean
+}
+
+export type ProviderTest = {
+  ok: boolean
+  latency_ms: number
+  provider_id: string
+  model: string
+  message: string
+}
+
+export type PromptPreview = {
+  system: string
+  user: string
+}
+
+export type TranslationSuggestion = {
+  key: string
+  locale: string
+  source_text: string
+  suggestion: string
+  provider_id: string
+  provider_name: string
+  model: string
+  prompt: PromptPreview
+  valid: boolean
+  issues: string[]
+  created_at: number
+}
+
+export type BatchResult = {
+  provider_id: string
+  locale: string
+  suggestions: TranslationSuggestion[]
+  errors: string[]
+  skipped: number
+}
+
+export type DestinationSuggestion = {
+  file: string
+  key: string
+  reason: string
+}
+
 export type ConfigPatch = Partial<
   Pick<
     ProjectConfig,
@@ -202,4 +279,85 @@ export const api = {
     }),
   rollback: (root: string, backup: string, file: string) =>
     trackedInvoke<void>("localize_rollback", { root, backup, file }),
+  profile: (root: string) =>
+    trackedInvoke<ProjectProfile>("localize_profile", { root }),
+  refreshProfile: (root: string) =>
+    trackedInvoke<ProjectProfile>("localize_profile_refresh", { root }),
+  saveProfile: (root: string, profile: ProjectProfile) =>
+    trackedInvoke<ProjectProfile>("localize_profile_save", { root, profile }),
+  glossary: (root: string) =>
+    trackedInvoke<GlossaryTerm[]>("localize_glossary", { root }),
+  addGlossaryTerm: (root: string, term: GlossaryTerm) =>
+    trackedInvoke<GlossaryTerm[]>("localize_glossary_add", { root, term }),
+  removeGlossaryTerm: (root: string, term: string, locale: string) =>
+    trackedInvoke<GlossaryTerm[]>("localize_glossary_remove", {
+      root,
+      term,
+      locale,
+    }),
+  providers: (root: string) =>
+    trackedInvoke<ProviderConfig[]>("localize_providers", { root }),
+  saveProvider: (root: string, provider: ProviderConfig) =>
+    trackedInvoke<ProviderConfig[]>("localize_provider_save", {
+      root,
+      provider,
+    }),
+  deleteProvider: (root: string, id: string) =>
+    trackedInvoke<ProviderConfig[]>("localize_provider_delete", { root, id }),
+  testProvider: (root: string, id: string) =>
+    trackedInvoke<ProviderTest>("localize_provider_test", { root, id }),
+  translationPrompt: (
+    root: string,
+    target: string,
+    key: string,
+    text: string,
+    context: string
+  ) =>
+    trackedInvoke<PromptPreview>("localize_translation_prompt", {
+      root,
+      target,
+      key,
+      text,
+      context,
+    }),
+  translate: (
+    root: string,
+    provider: string,
+    target: string,
+    key: string,
+    text: string,
+    context: string
+  ) =>
+    trackedInvoke<TranslationSuggestion>("localize_translate", {
+      root,
+      provider,
+      target,
+      key,
+      text,
+      context,
+    }),
+  translateBatch: (
+    root: string,
+    provider: string,
+    target: string,
+    limit?: number
+  ) =>
+    trackedInvoke<BatchResult>("localize_translate_batch", {
+      root,
+      provider,
+      target,
+      limit,
+    }),
+  destination: (
+    root: string,
+    target: string,
+    text: string,
+    key?: string
+  ) =>
+    trackedInvoke<DestinationSuggestion>("localize_destination", {
+      root,
+      target,
+      text,
+      key,
+    }),
 }

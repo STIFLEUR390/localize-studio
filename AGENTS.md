@@ -15,7 +15,7 @@ Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not us
 - Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
 - Core Rust + CLI (workspace racine, séparé de `src-tauri/`) : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo build -p localize-cli` → `target/debug/localize`.
 - CLI : `localize init`, `localize config [--json] [set <clé> <valeur>]`, `localize index [--full] [--path <sous-chemin>] [--json]`, `localize scan [--json]`, `localize status [--json]`, `localize explain-ignore <chemin> [--json]`, `localize resources export|validate|set ...`, `localize validate [--json]`. Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration invalide, `3` problèmes QA.
-- Desktop : pages dans `src/pages/` (`dashboard`, `explorer`, `editor`, `qa`, `settings`), client typé dans `src/lib/api.ts`, i18n FR/EN dans `src/lib/i18n.tsx`. Toutes les commandes Tauri sont dans `src-tauri/src/commands.rs`.
+- Desktop : pages dans `src/pages/` (`dashboard`, `explorer`, `editor`, `translation`, `qa`, `settings`), client typé dans `src/lib/api.ts`, i18n FR/EN dans `src/lib/i18n.tsx`. Toutes les commandes Tauri sont dans `src-tauri/src/commands.rs`.
 
 No test runner is configured for the frontend. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed and `cargo test --workspace` when the core changed.
 
@@ -70,6 +70,7 @@ La phase « Phase sécurité — analyse statique et durcissement » (Kaneo) por
 - External links are handled twice on purpose: `external_navigation_plugin` in `lib.rs` (navigation, internal hosts allowlisted there) and `ExternalLinkGuard` (in-app anchor clicks via `plugin-opener`). Add new protocols/hosts in both places.
 - Frontend → Rust : `src-tauri/src/commands.rs` expose `localize_status/config/init/update_config/index/scan/validate/preview/apply/rollback`, enregistrées via `invoke_handler` dans `lib.rs`. Toujours les appeler avec `trackedInvoke()` de `@/lib/tauri` (il émet les événements de debug), jamais `invoke` brut.
 - Security: `tauri.conf.json` sets `app.security.csp` (prod) and `devCsp` (Vite on `localhost:3000`). Tauri injects its own asset nonces/hashes — never hardcode them. Any `invoke` fails if `connect-src` loses `ipc: http://ipc.localhost`. Do not revert to `"csp": null`: the app renders content coming from untrusted repositories.
+- IA : configuration dans `.localize/providers.json`, clé **uniquement** via variable d'environnement, endpoint HTTPS ou localhost. Aucun appel réseau sans action explicite ; `translate_*` ne modifie jamais une ressource (passer par `preview_change`/`apply_change`).
 - `DebugPanel` is dev-only (`import.meta.env.DEV`) and listens for the window custom event `ctui:debug` from `src/lib/debug-events.ts`. Rust logging goes to stdout, log dir, and webview (`attachConsole`).
 - New Tauri plugin permissions must be declared in `src-tauri/capabilities/default.json` (window label `main`).
 - Imports use `@/*` → `src/*` (alias in both `vite.config.ts` and `tsconfig.app.json`).

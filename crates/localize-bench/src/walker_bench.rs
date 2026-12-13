@@ -34,7 +34,10 @@ pub fn run() -> Result<(), String> {
     println!("inclus               : {included}");
     println!("ignorés (avec raison): {ignored}");
     println!("inclusions forcées   : {forced}");
-    println!("durée                : {:.1} ms", elapsed.as_secs_f64() * 1000.0);
+    println!(
+        "durée                : {:.1} ms",
+        elapsed.as_secs_f64() * 1000.0
+    );
     println!(
         "débit                : {:.0} fichiers/s",
         5_000.0 / elapsed.as_secs_f64()
@@ -71,11 +74,17 @@ fn generate(root: &Path) -> Result<(), String> {
         "export const kept = true;\n",
     )
     .map_err(|error| error.to_string())?;
-    fs::write(root.join("vendor/lib/drop.ts"), "export const dropped = true;\n")
-        .map_err(|error| error.to_string())?;
+    fs::write(
+        root.join("vendor/lib/drop.ts"),
+        "export const dropped = true;\n",
+    )
+    .map_err(|error| error.to_string())?;
     fs::create_dir_all(root.join("generated")).map_err(|error| error.to_string())?;
-    fs::write(root.join("generated/out.ts"), "export const generated = 1;\n")
-        .map_err(|error| error.to_string())?;
+    fs::write(
+        root.join("generated/out.ts"),
+        "export const generated = 1;\n",
+    )
+    .map_err(|error| error.to_string())?;
 
     #[cfg(unix)]
     {

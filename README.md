@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 3 livrée.** Le desktop expose le moteur : tableau de bord, explorateur de chaînes/usages/ressources, éditeur avec aperçu de diff, application sous précondition de hash et rollback, QA déterministe (clés, placeholders, orphelines, doublons) et paramètres. L'interface est disponible en français et en anglais. Aucun provider IA n'est encore branché (phase 4).
+**Phase 4 livrée.** Le desktop ajoute le profil produit fondé sur preuves, le glossaire par locale, les providers IA OpenAI-compatibles (clé via variable d'environnement), l'aperçu de prompt, la traduction unitaire et en lot avec validation déterministe, et la suggestion de fichier/clé. Les suggestions n'écrivent jamais seules : l'application passe par le plan/diff/rollback.
 
-Prochaine étape : phase 4 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — contexte produit, glossaire et providers IA optionnels.
+Prochaine étape : phase 5 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — CLI agent-ready, contrat JSON versionné et Skill.
 
 ## Le problème visé
 
