@@ -4,8 +4,10 @@
 //! les commentaires et reconnaît les littéraux chaîne, gabarits et appels i18n.
 
 mod error;
+mod go;
 mod js;
 mod php;
+mod rust;
 mod scanner;
 mod vue;
 
@@ -39,6 +41,8 @@ pub fn extract_file(
         }
         FileLanguage::Vue => vue::extract(rel, &content),
         FileLanguage::Php => php::extract(rel, &content),
+        FileLanguage::Rust => rust::extract(rel, &content),
+        FileLanguage::Go => go::extract(rel, &content),
         _ => ExtractionOutput::default(),
     })
 }
