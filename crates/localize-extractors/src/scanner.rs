@@ -115,7 +115,7 @@ fn regex_start(content: &str, index: usize) -> bool {
     while cursor > 0 {
         cursor -= 1;
         if !bytes[cursor].is_ascii_whitespace() {
-            return b"=([{,:;!&|?+-*%^~<>".contains(&bytes[cursor]);
+            return b"=([{,:;!&|?+-*%^~".contains(&bytes[cursor]);
         }
     }
     true

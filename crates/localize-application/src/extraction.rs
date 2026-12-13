@@ -42,7 +42,9 @@ pub(crate) fn analyze_project(
             | FileLanguage::Php
             | FileLanguage::Rust
             | FileLanguage::Go
-            | FileLanguage::Dart => {
+            | FileLanguage::Dart
+            | FileLanguage::Svelte
+            | FileLanguage::Astro => {
                 if language == FileLanguage::Php && is_php_resource(&entry.path) {
                     files_analyzed += 1;
                     let Some(locale) = detect_locale(&entry.path, &locales) else {
@@ -376,6 +378,44 @@ mod tests {
             .candidates
             .iter()
             .any(|candidate| candidate.text == "Bonjour"));
+    }
+
+    #[test]
+    fn resolves_svelte_and_astro_usages() {
+        let dir = tempfile::tempdir().unwrap();
+        init_project(dir.path(), InitOptions::default()).unwrap();
+        write(
+            dir.path(),
+            "locales/en.json",
+            r#"{"home":{"title":"Home"},"footer":{"legal":"Legal"}}"#,
+        );
+        write(
+            dir.path(),
+            "locales/fr.json",
+            r#"{"home":{"title":"Accueil"},"footer":{"legal":"Mentions"}}"#,
+        );
+        write(
+            dir.path(),
+            "src/App.svelte",
+            "<script>const title = t('home.title');</script>\n<h1>{$t('home.title')}</h1>\n",
+        );
+        write(
+            dir.path(),
+            "src/pages/index.astro",
+            "---\nconst t = () => ''; t('footer.legal');\n---\n<p>{$t('footer.legal')}</p>\n",
+        );
+
+        run_index(dir.path(), RunIndexOptions::default()).unwrap();
+        let report = scan_report(dir.path()).unwrap();
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| { usage.key == "home.title" && usage.status == UsageStatus::Resolved }));
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| { usage.key == "footer.legal" && usage.status == UsageStatus::Resolved }));
     }
 
     #[test]

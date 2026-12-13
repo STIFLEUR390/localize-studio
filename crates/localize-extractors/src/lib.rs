@@ -3,13 +3,16 @@
 //! Phase 2 : JavaScript, TypeScript et Vue, sans Tree-sitter. Le scanner ignore
 //! les commentaires et reconnaît les littéraux chaîne, gabarits et appels i18n.
 
+mod astro;
 mod dart;
 mod error;
 mod go;
 mod js;
+mod markup;
 mod php;
 mod rust;
 mod scanner;
+mod svelte;
 mod vue;
 
 use std::fs;
@@ -45,6 +48,8 @@ pub fn extract_file(
         FileLanguage::Rust => rust::extract(rel, &content),
         FileLanguage::Go => go::extract(rel, &content),
         FileLanguage::Dart => dart::extract(rel, &content),
+        FileLanguage::Svelte => svelte::extract(rel, &content),
+        FileLanguage::Astro => astro::extract(rel, &content),
         _ => ExtractionOutput::default(),
     })
 }
