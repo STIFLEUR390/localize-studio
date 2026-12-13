@@ -24,6 +24,17 @@ No test runner is configured. Verify with `bun run lint` → `bun run typecheck`
 - Imports use `@/*` → `src/*` (alias in both `vite.config.ts` and `tsconfig.app.json`).
 - `cn` is re-exported from the `cn` package in `src/lib/utils.ts`; don't replace it with clsx/tailwind-merge.
 
+## Version-specific API (don't code from memory)
+
+- **TanStack Table v9** (`@tanstack/react-table` 9.x): `useTable({ features, data, columns })` with `features = tableFeatures({ ... })` and row-model factories like `createSortedRowModel()`. `useReactTable` / `getCoreRowModel` / `sortingFns` are gone. See `src/components/data-table.tsx`.
+- **shadcn v4 on Base UI**: components wrap `@base-ui/react/*`; there is no `asChild` — use `render={<Button />}`.
+- **Tailwind 4 CSS-first**: tokens live in `src/index.css` (`@theme inline`, oklch vars); there is no `tailwind.config.js`.
+- **Recharts 3**: `Tooltip activeIndex` → `defaultIndex`.
+- **Zod 4**: `z.output<T>`, string issue codes.
+- `tsconfig.app.json` sets `erasableSyntaxOnly` + `verbatimModuleSyntax`: no `enum`, no parameter properties, use `import type`.
+
+Deeper notes (verified versions, pitfalls, diagnosis table) live in `.ai-memory/index.md` and `.ai-memory/dependencies.md`.
+
 ## Conventions and gotchas
 
 - shadcn components live in `src/components/ui/`; add with `bunx shadcn@latest add <name>` — `components.json` drives style/aliases.

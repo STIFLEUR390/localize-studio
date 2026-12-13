@@ -19,7 +19,7 @@ Versions relevées dans `node_modules` (déc. 2026). Les pièges ci-dessous vien
 | recharts | 3.8.0 | v3 : `Tooltip activeIndex` → **`defaultIndex`** ; plus de `ref.current.current` sur `ResponsiveContainer` ; `isFront`/`alwaysShow` supprimés ; ordre de `Legend` modifiable via `itemSorter`. `chart.tsx` réexporte des types (`TooltipValueType`). |
 | zod | 4.6.7 | `z.output<T>` remplace `infer`/`TypeOf` ; codes d'issue en chaînes (`"invalid_type"`) ; `z.config` remplace `setErrorMap`. Utilisé pour typer les lignes de la table (`z.infer<typeof schema>`). |
 | lucide-react | 1.91.0 | Icônes en composants ; tailles pilotées par `[&_svg:not([class*='size-'])]:size-4` dans les composants UI. |
-| sonner / next-themes / cva | 2.0.8 / 0.4.6 / 0.7.1 | Toasts et thème déjà branchés ; le thème maison est dans `theme-provider.tsx` (raccourci `d`, persistance localStorage `theme`). |
+| sonner / next-themes / cva | 2.0.8 / 0.4.6 / 0.7.1 | `toast()` est importé dans `data-table.tsx` mais `<Toaster />` n'est monté nulle part (et `ui/sonner.tsx` lit `useTheme` de next-themes, alors que le thème vient de `theme-provider.tsx` maison, raccourci `d`, persistance localStorage `theme`). |
 | @dnd-kit/* | 6 / 9 / 10 / 3 | Drag & drop des lignes de `data-table.tsx` ; à garder cohérent avec `getRowId`. |
 
 ## Desktop / Rust
