@@ -74,9 +74,7 @@ pub(crate) fn validate(report: &ExtractionReport, config: &ProjectConfig, issues
 #[cfg(test)]
 mod tests {
     use super::*;
-    use localize_domain::{
-        CoverageStats, KeyUsage, Locale, ResolvedUsage, ResourceKey, SourceSpan,
-    };
+    use localize_domain::{CoverageStats, Locale, ResolvedUsage, ResourceKey, SourceSpan};
 
     fn config() -> ProjectConfig {
         ProjectConfig::new(

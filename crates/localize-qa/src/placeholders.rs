@@ -116,7 +116,7 @@ fn issue_duplicate(
     issues.push(issue);
 }
 
-fn resource_file<'a>(report: &'a ExtractionReport, key: &str, locale: &str) -> String {
+fn resource_file(report: &ExtractionReport, key: &str, locale: &str) -> String {
     report
         .resources
         .iter()

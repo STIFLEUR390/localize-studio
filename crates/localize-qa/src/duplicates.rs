@@ -128,10 +128,7 @@ fn similar_hardcoded(report: &ExtractionReport, issues: &mut Vec<Issue>) {
         }
         unique.entry(normalized).or_insert(candidate);
     }
-    let entries: Vec<(String, &localize_domain::StringCandidate)> = unique
-        .into_iter()
-        .map(|(key, value)| (key, value))
-        .collect();
+    let entries: Vec<(String, &localize_domain::StringCandidate)> = unique.into_iter().collect();
     let mut reported = 0usize;
     for (index, (normalized, candidate)) in entries.iter().enumerate() {
         for (other_normalized, other) in entries.iter().skip(index + 1) {
