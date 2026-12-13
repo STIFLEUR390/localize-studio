@@ -90,7 +90,11 @@ Corpus hostile versionné (symlinks, boucles, gros fichiers, JSON profond, exten
 - **Copie `.txt`** : non implémentée comme mécanisme de sécurité. Elle n'ajouterait rien puisque la lecture est déjà in-process et read-only ; elle reste une option de défense en profondeur si un jour des outils externes lisent le cache.
 - **Tauri** : CSP prod/dev explicite, capabilities minimales, bridge MCP enregistré uniquement en debug et bindé sur `127.0.0.1`, aucune commande shell, validation des entrées via les cas d'usage (racine canonique, writer confiné).
 - **CLI** : contrat JSON v1, erreurs JSON, stdin jamais lu, écritures uniquement via `plan apply --hash` ou `--write`, aucun secret dans les sorties.
-- **Revue Strix** : non exécutée dans cette passe. Les tests hostiles ci-dessus couvrent les invariants ; lancer `find-security-vulnerabilities-in-code` reste la prochaine étape de revue indépendante.
+- **Revue Strix** : exécutée sur le dépôt (budget 3 USD, modèle deepseek-v4-flash via OpenRouter).
+  - Premier passage : 1 vulnérabilité MEDIUM (`vuln-0001`) — la clé API pouvait suivre une redirection HTTP lors du test `/models`. Corrigé par `.redirects(0)` et traitement de tout statut non-2xx comme échec, avec test local 302.
+  - Le même passage a signalé que les commandes `resources` du CLI joignaient `../` sans confinement. Corrigé : elles passent par le résolveur canonique du writer, avec test de non-régression.
+  - Re-test après correctifs : **0 vulnérabilité exploitable**. Coût total ≈ 0,037 USD, très en dessous du plafond.
+  - Durcissement supplémentaire : validation de l'endpoint provider par `url::Url` (rejet de `127.0.0.1.evil.com`, des identifiants dans l'URL et du HTTP distant).
 
 ### 6.11 Limites de configuration
 

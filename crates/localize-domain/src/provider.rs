@@ -2,8 +2,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::DomainError;
 
-const LOCAL_HOSTS: &[&str] = &["localhost", "127.0.0.1", "::1", "[::1]"];
-
 /// Provider IA configuré explicitement. Le secret n'est **jamais** stocké ici :
 /// seule la variable d'environnement qui le contient est référencée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,11 +41,19 @@ impl ProviderConfig {
             ));
         }
         let endpoint = self.endpoint.trim();
-        let secure = endpoint.starts_with("https://")
-            || (endpoint.starts_with("http://")
-                && LOCAL_HOSTS
-                    .iter()
-                    .any(|host| endpoint.contains(&format!("//{host}"))));
+        let parsed = url::Url::parse(endpoint).map_err(|_| {
+            DomainError::InvalidConfig(format!("endpoint URL invalide : {endpoint}"))
+        })?;
+        if parsed.username() != "" || parsed.password().is_some() {
+            return Err(DomainError::InvalidConfig(
+                "les identifiants dans l'URL du provider sont interdits".into(),
+            ));
+        }
+        let local = matches!(
+            parsed.host_str(),
+            Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+        );
+        let secure = parsed.scheme() == "https" || (parsed.scheme() == "http" && local);
         if !secure {
             return Err(DomainError::InvalidConfig(
                 "endpoint en HTTPS requis (HTTP toléré uniquement sur localhost)".into(),
@@ -69,6 +75,51 @@ impl ProviderConfig {
             ));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn provider(endpoint: &str) -> ProviderConfig {
+        ProviderConfig {
+            id: "test".into(),
+            name: "Test".into(),
+            endpoint: endpoint.into(),
+            model: "auto".into(),
+            api_key_env: "LOCALIZE_TEST_KEY".into(),
+            timeout_ms: 10_000,
+            max_input_chars: 1_000,
+            max_batch_items: 5,
+            enabled: true,
+        }
+    }
+
+    #[test]
+    fn accepts_https_and_true_localhost_http() {
+        for endpoint in [
+            "https://api.example.com/v1",
+            "http://localhost:10100/v1",
+            "http://127.0.0.1:31415/v1",
+            "http://[::1]:8080/v1",
+        ] {
+            assert!(provider(endpoint).validate().is_ok(), "{endpoint}");
+        }
+    }
+
+    #[test]
+    fn rejects_tricky_hosts_and_remote_http() {
+        for endpoint in [
+            "http://api.example.com/v1",
+            "http://127.0.0.1.evil.com/v1",
+            "http://localhost.evil.com/v1",
+            "http://127.0.0.1@evil.com/v1",
+            "http://user:pass@127.0.0.1/v1",
+            "ftp://127.0.0.1/v1",
+        ] {
+            assert!(provider(endpoint).validate().is_err(), "{endpoint}");
+        }
     }
 }
 
