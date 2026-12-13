@@ -3,6 +3,8 @@
 Tauri 2 desktop app: React 19 + Vite 8 + Tailwind 4 + shadcn (`base-nova` style) frontend, Rust backend in `src-tauri/`.
 `README.md` documents the product intent and current state; `package.json` and `src-tauri/tauri.conf.json` remain the source of truth for the stack.
 
+**Toujours répondre en français** dans ce dépôt : explications, plans, messages de commit et commentaires de tâches.
+
 ## Commands
 
 Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not use npm/pnpm and do not regenerate lockfiles.
@@ -13,6 +15,25 @@ Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not us
 - Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
 
 No test runner is configured. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed.
+
+## Suivi des tâches — Kaneo MCP
+
+Le développement est piloté dans Kaneo (serveur MCP `kaneo`), pas dans un fichier TODO.
+
+- Workspace : `GAiYlKA3Nr2yEh3Ea40IY0f0tvK4rjQ0`
+- Projet : `yd91xmboc1099ukt423rxaus` (clé `LS`, titres `LS-<numéro>`)
+- Colonnes/statuts : `to-do`, `in-progress`, `in-review`, `done`
+- Correspondance avec la roadmap : une tâche parente par phase (`docs/05-ROADMAP.md`), une sous-tâche par livrable, relations `subtask` ; les phases sont chaînées par des relations `blocks`.
+- Labels de workspace : `v1`, `v1.5`, `v2`, `infra`, `frontend`, `backend`, `docs`.
+- Outils utiles : `list_tasks` (pagination, `relatedPage` pour les labels), `get_task_relations`, `create_task`, `create_task_relation`, `update_task_status`, `attach_label_to_task`, `create_task_comment`.
+
+Boucle de travail : prendre la première tâche `to-do` débloquée → `in-progress` → coder → vérifier → commit → `in-review`/`done` + commentaire avec le hash du commit.
+
+## Livraison (git)
+
+- Commits sur la branche principale (`main`), **un commit par tâche/sous-tâche Kaneo** terminée, puis `git push origin main`.
+- Vérifier les GitHub Actions (`gh run list`, `gh run watch`) quand le push le justifie ; seul le workflow `Release` (tag `v*` ou dispatch) existe aujourd'hui, donc un push simple ne le déclenche pas.
+- Message de commit au format `<type>(<scope>): <résumé>`, en français, et référencer `LS-<numéro>` dans le corps.
 
 ## Non-obvious wiring
 
