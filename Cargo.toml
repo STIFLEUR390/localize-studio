@@ -9,7 +9,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 thiserror = "2"
 globset = "0.4"
 ignore = "0.4"
@@ -23,3 +23,5 @@ localize-indexer = { path = "crates/localize-indexer" }
 localize-storage = { path = "crates/localize-storage" }
 localize-graph = { path = "crates/localize-graph" }
 localize-application = { path = "crates/localize-application" }
+localize-resources = { path = "crates/localize-resources" }
+localize-extractors = { path = "crates/localize-extractors" }
