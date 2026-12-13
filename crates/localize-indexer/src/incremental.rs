@@ -34,15 +34,23 @@ pub fn plan_index(
     previous: &[FileRecord],
     scope: &[String],
     indexed_at: i64,
+    force: bool,
 ) -> Result<IndexPlan, IndexerError> {
-    let previous_by_path: BTreeMap<&str, &FileRecord> = previous
-        .iter()
-        .map(|record| (record.path.as_str(), record))
-        .collect();
+    let previous_by_path: BTreeMap<&str, &FileRecord> = if force {
+        BTreeMap::new()
+    } else {
+        previous
+            .iter()
+            .map(|record| (record.path.as_str(), record))
+            .collect()
+    };
     let mut seen: BTreeSet<&str> = BTreeSet::new();
     let mut plan = IndexPlan::default();
 
     for entry in report.included() {
+        if !in_scope(&entry.path, scope) {
+            continue;
+        }
         seen.insert(entry.path.as_str());
         let path = root.join(&entry.path);
         let metadata = fs::metadata(&path).map_err(|source| IndexerError::Io {
@@ -89,7 +97,7 @@ fn in_scope(path: &str, scope: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use localize_domain::{ProjectConfig, Locale};
+    use localize_domain::{Locale, ProjectConfig};
     use std::io::Write;
 
     fn write(root: &Path, rel: &str, contents: &[u8]) {
@@ -99,12 +107,15 @@ mod tests {
     }
 
     fn scan(root: &Path) -> InventoryReport {
-        let config = ProjectConfig::new(Locale::parse("en").unwrap(), vec![Locale::parse("fr").unwrap()]);
+        let config = ProjectConfig::new(
+            Locale::parse("en").unwrap(),
+            vec![Locale::parse("fr").unwrap()],
+        );
         crate::inventory(root, &config).unwrap()
     }
 
     fn plan(root: &Path, previous: &[FileRecord]) -> IndexPlan {
-        plan_index(root, &scan(root), previous, &[], 1).unwrap()
+        plan_index(root, &scan(root), previous, &[], 1, false).unwrap()
     }
 
     fn all_records(plan: &IndexPlan) -> Vec<FileRecord> {
@@ -175,7 +186,15 @@ mod tests {
 
         fs::remove_file(dir.path().join("docs/guide.md")).unwrap();
         let report = scan(dir.path());
-        let second = plan_index(dir.path(), &report, &all_records(&first), &["src".into()], 2).unwrap();
+        let second = plan_index(
+            dir.path(),
+            &report,
+            &all_records(&first),
+            &["src".into()],
+            2,
+            false,
+        )
+        .unwrap();
         assert!(second.removed.is_empty());
     }
 }

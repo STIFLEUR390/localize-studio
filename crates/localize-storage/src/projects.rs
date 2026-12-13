@@ -136,7 +136,10 @@ mod tests {
         let value = record("p_1", dir.path());
 
         projects.upsert(&value).unwrap();
-        assert_eq!(projects.find_by_root(dir.path()).unwrap(), Some(value.clone()));
+        assert_eq!(
+            projects.find_by_root(dir.path()).unwrap(),
+            Some(value.clone())
+        );
         assert_eq!(projects.get(&value.project.id).unwrap(), Some(value));
     }
 

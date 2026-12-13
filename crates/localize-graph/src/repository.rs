@@ -66,7 +66,13 @@ impl<'a> GraphRepository<'a> {
                 &file.path,
                 &file.path,
             )?;
-            add_edge_on(&transaction, project_id, project.id, node.id, EdgeKind::Contains)?;
+            add_edge_on(
+                &transaction,
+                project_id,
+                project.id,
+                node.id,
+                EdgeKind::Contains,
+            )?;
         }
 
         let stale: Vec<i64> = {
@@ -88,8 +94,7 @@ impl<'a> GraphRepository<'a> {
             stale
         };
         {
-            let mut statement =
-                transaction.prepare("DELETE FROM graph_nodes WHERE id = ?1")?;
+            let mut statement = transaction.prepare("DELETE FROM graph_nodes WHERE id = ?1")?;
             for id in &stale {
                 statement.execute(params![id])?;
             }

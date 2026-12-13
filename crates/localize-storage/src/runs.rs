@@ -1,10 +1,11 @@
 use rusqlite::{params, Connection, OptionalExtension};
+use serde::Serialize;
 
 use localize_domain::{IndexSummary, ProjectId};
 
 use crate::error::StorageError;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct IndexRunRecord {
     pub id: i64,
     pub project_id: ProjectId,

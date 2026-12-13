@@ -1,0 +1,312 @@
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use localize_application::{
+    explain_ignore, init_project, open_project, project_status, run_index, update_config, AppError,
+    ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+};
+use localize_domain::{Locale, ProjectConfig};
+
+/// Sorties stables : 0 succès, 1 erreur d'exécution, 2 configuration invalide.
+const EXIT_RUNTIME: u8 = 1;
+const EXIT_CONFIG: u8 = 2;
+
+#[derive(Parser)]
+#[command(
+    name = "localize",
+    version,
+    about = "Localize Studio — index de localisation déterministe"
+)]
+struct Cli {
+    /// Racine du projet (défaut : répertoire courant).
+    #[arg(long, global = true, default_value = ".")]
+    root: PathBuf,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Crée `.localize/config.json`.
+    Init {
+        #[arg(long)]
+        source_locale: Option<String>,
+        #[arg(long = "target-locale")]
+        target_locales: Vec<String>,
+        /// Écrase une configuration existante.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Affiche ou modifie la configuration.
+    Config {
+        #[arg(long)]
+        json: bool,
+        #[command(subcommand)]
+        action: Option<ConfigAction>,
+    },
+    /// Inventorie, hache et indexe le projet.
+    Index {
+        /// Réindexe tout, même les fichiers inchangés.
+        #[arg(long)]
+        full: bool,
+        /// Sous-chemins à indexer (répétable).
+        #[arg(long = "path")]
+        paths: Vec<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Affiche l'état de l'index.
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Explique pourquoi un chemin est inclus ou ignoré.
+    #[command(name = "explain-ignore")]
+    ExplainIgnore {
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ConfigAction {
+    /// Modifie une clé : source-locale, target-locales, forced-includes,
+    /// excludes, max-file-size.
+    Set { key: String, value: String },
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("erreur : {error}");
+            ExitCode::from(exit_code(&error))
+        }
+    }
+}
+
+fn exit_code(error: &AppError) -> u8 {
+    match error {
+        AppError::ConfigMissing(_)
+        | AppError::ConfigExists(_)
+        | AppError::RootMissing(_)
+        | AppError::InvalidScope(_)
+        | AppError::Domain(_) => EXIT_CONFIG,
+        _ => EXIT_RUNTIME,
+    }
+}
+
+fn run(cli: Cli) -> Result<(), AppError> {
+    let root = &cli.root;
+    match cli.command {
+        Command::Init {
+            source_locale,
+            target_locales,
+            force,
+        } => {
+            let defaults = InitOptions::default();
+            let options = InitOptions {
+                source_locale: match source_locale {
+                    Some(value) => value.parse()?,
+                    None => defaults.source_locale,
+                },
+                target_locales: if target_locales.is_empty() {
+                    defaults.target_locales
+                } else {
+                    parse_locales(&target_locales)?
+                },
+                force,
+            };
+            let context = init_project(root, options)?;
+            println!("Projet initialisé : {}", context.root.display());
+            println!(
+                "locales : {} → {}",
+                context.config.source_locale,
+                join_locales(&context.config)
+            );
+            println!("configuration : .localize/config.json");
+            Ok(())
+        }
+        Command::Config { json, action } => {
+            let context = match action {
+                Some(ConfigAction::Set { key, value }) => {
+                    update_config(root, parse_patch(&key, &value)?)?
+                }
+                None => open_project(root)?,
+            };
+            if json {
+                print_json(&context.config);
+            } else {
+                println!("source_locale : {}", context.config.source_locale);
+                println!("target_locales : {}", join_locales(&context.config));
+                println!(
+                    "forced_includes : {}",
+                    context.config.forced_includes.join(", ")
+                );
+                println!("excludes : {}", context.config.excludes.join(", "));
+                println!("max_file_size : {}", context.config.max_file_size);
+            }
+            Ok(())
+        }
+        Command::Index { full, paths, json } => {
+            let report = run_index(root, RunIndexOptions { full, scope: paths })?;
+            if json {
+                print_json(&report);
+                return Ok(());
+            }
+            println!(
+                "Indexation {} en {} ms",
+                if report.full {
+                    "complète"
+                } else {
+                    "incrémentale"
+                },
+                report.duration_ms
+            );
+            println!("fichiers vus       : {}", report.summary.files_seen);
+            println!("indexés            : {}", report.summary.files_indexed);
+            println!("inchangés          : {}", report.summary.files_unchanged);
+            println!("supprimés          : {}", report.summary.files_removed);
+            println!("ignorés            : {}", report.summary.files_ignored);
+            println!("inclusions forcées : {}", report.summary.files_forced);
+            for entry in &report.ignored {
+                let reason = entry
+                    .reason
+                    .as_ref()
+                    .map(|reason| reason.message())
+                    .unwrap_or_else(|| "raison inconnue".into());
+                println!("  ignoré  {} — {reason}", entry.path);
+            }
+            Ok(())
+        }
+        Command::Status { json } => {
+            let status = project_status(root)?;
+            if json {
+                print_json(&status);
+                return Ok(());
+            }
+            println!("projet : {}", status.project.root_path.display());
+            println!("id : {}", status.project.id);
+            println!(
+                "locales : {} → {}",
+                status.source_locale,
+                status
+                    .target_locales
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            println!("fichiers indexés : {}", status.file_count);
+            println!(
+                "graphe : {} nœuds, {} arêtes",
+                status.graph_nodes, status.graph_edges
+            );
+            print_last_run(&status);
+            Ok(())
+        }
+        Command::ExplainIgnore { path, json } => {
+            let entry = explain_ignore(root, &path)?;
+            if json {
+                print_json(&entry);
+                return Ok(());
+            }
+            if entry.is_included() {
+                println!("{} : inclus", entry.path);
+            } else {
+                let reason = entry
+                    .reason
+                    .as_ref()
+                    .map(|reason| reason.message())
+                    .unwrap_or_else(|| "raison inconnue".into());
+                println!("{} : ignoré — {reason}", entry.path);
+            }
+            Ok(())
+        }
+    }
+}
+
+fn print_last_run(status: &StatusView) {
+    match &status.last_run {
+        None => println!("dernière indexation : jamais"),
+        Some(run) => println!(
+            "dernière indexation : {} ms ({}, terminée à {} ms)",
+            run.duration_ms,
+            if run.full {
+                "complète"
+            } else {
+                "incrémentale"
+            },
+            run.finished_at
+        ),
+    }
+}
+
+fn print_json<T: serde::Serialize>(value: &T) {
+    let rendered = serde_json::to_string_pretty(value).expect("sortie JSON sérialisable");
+    println!("{rendered}");
+}
+
+fn join_locales(config: &ProjectConfig) -> String {
+    config
+        .target_locales
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn parse_locales(values: &[String]) -> Result<Vec<Locale>, AppError> {
+    values
+        .iter()
+        .map(|value| Locale::parse(value).map_err(AppError::from))
+        .collect()
+}
+
+fn parse_patch(key: &str, value: &str) -> Result<ConfigPatch, AppError> {
+    let split = || -> Vec<String> {
+        value
+            .split(',')
+            .map(str::trim)
+            .filter(|item| !item.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    Ok(match key {
+        "source-locale" => ConfigPatch {
+            source_locale: Some(value.parse()?),
+            ..ConfigPatch::default()
+        },
+        "target-locales" => ConfigPatch {
+            target_locales: Some(parse_locales(&split())?),
+            ..ConfigPatch::default()
+        },
+        "forced-includes" => ConfigPatch {
+            forced_includes: Some(split()),
+            ..ConfigPatch::default()
+        },
+        "excludes" => ConfigPatch {
+            excludes: Some(split()),
+            ..ConfigPatch::default()
+        },
+        "max-file-size" => ConfigPatch {
+            max_file_size: Some(value.parse().map_err(|_| {
+                localize_application::AppError::Domain(localize_domain::DomainError::InvalidConfig(
+                    format!("max-file-size invalide : {value}"),
+                ))
+            })?),
+            ..ConfigPatch::default()
+        },
+        _ => {
+            return Err(AppError::Domain(
+                localize_domain::DomainError::InvalidConfig(format!(
+                    "clé inconnue : {key} (attendu : source-locale, target-locales, \
+                     forced-includes, excludes, max-file-size)"
+                )),
+            ))
+        }
+    })
+}

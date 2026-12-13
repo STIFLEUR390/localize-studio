@@ -68,11 +68,7 @@ impl IgnoreStack {
     }
 
     fn pop(&mut self, dir: &Path) {
-        if self
-            .layers
-            .last()
-            .is_some_and(|(base, _)| base == dir)
-        {
+        if self.layers.last().is_some_and(|(base, _)| base == dir) {
             self.layers.pop();
         }
     }
@@ -175,7 +171,11 @@ fn walk(
         let file_type = metadata.file_type();
 
         if file_type.is_symlink() {
-            entries.push(ignored(&rel, file_type.is_dir(), ExclusionReason::SymbolicLink));
+            entries.push(ignored(
+                &rel,
+                file_type.is_dir(),
+                ExclusionReason::SymbolicLink,
+            ));
             continue;
         }
         if file_type.is_dir() {
@@ -206,18 +206,29 @@ fn classify_dir(
     stack: &IgnoreStack,
     config: &ProjectConfig,
 ) -> (Option<InventoryEntry>, bool) {
-    let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
     if DEFAULT_IGNORED_DIRS.contains(&name) {
         let is_private = name == ".git" || name == ".localize";
         let descend = !is_private && rules.forced_may_match(rel);
         return (
-            Some(ignored(rel, true, ExclusionReason::DefaultDirectory { name: name.into() })),
+            Some(ignored(
+                rel,
+                true,
+                ExclusionReason::DefaultDirectory { name: name.into() },
+            )),
             descend,
         );
     }
     if let Some(pattern) = Rules::matched(&rules.excludes, &config.excludes, rel) {
         return (
-            Some(ignored(rel, true, ExclusionReason::ConfigExclude { pattern })),
+            Some(ignored(
+                rel,
+                true,
+                ExclusionReason::ConfigExclude { pattern },
+            )),
             rules.forced_may_match(rel),
         );
     }
@@ -247,12 +258,15 @@ fn classify_file(
                 .map(|pattern| ExclusionReason::GitIgnore { pattern })
         })
         .or_else(|| {
-            rules.localize.as_ref().and_then(|matcher| match matcher.matched(path, false) {
-                Match::Ignore(glob) => Some(ExclusionReason::LocalizeIgnore {
-                    pattern: glob.original().to_string(),
-                }),
-                _ => None,
-            })
+            rules
+                .localize
+                .as_ref()
+                .and_then(|matcher| match matcher.matched(path, false) {
+                    Match::Ignore(glob) => Some(ExclusionReason::LocalizeIgnore {
+                        pattern: glob.original().to_string(),
+                    }),
+                    _ => None,
+                })
         });
 
     if let Some(reason) = ignored_by {
@@ -311,7 +325,8 @@ pub fn explain_path(
     } else {
         root.join(target)
     };
-    let metadata = fs::symlink_metadata(&candidate).map_err(|_| IndexerError::PathMissing(candidate.clone()))?;
+    let metadata = fs::symlink_metadata(&candidate)
+        .map_err(|_| IndexerError::PathMissing(candidate.clone()))?;
     let rel = if candidate.starts_with(&root) {
         relative_path(&root, &candidate)
     } else {
@@ -359,7 +374,9 @@ pub fn explain_path(
     if !metadata.is_file() {
         return Ok(ignored(&rel, false, ExclusionReason::SpecialFile));
     }
-    Ok(classify_file(&candidate, &rel, &metadata, &rules, &stack, config))
+    Ok(classify_file(
+        &candidate, &rel, &metadata, &rules, &stack, config,
+    ))
 }
 
 fn relative_path(root: &Path, path: &Path) -> String {
@@ -415,7 +432,10 @@ mod tests {
     use localize_domain::Locale;
 
     fn config() -> ProjectConfig {
-        ProjectConfig::new(Locale::parse("en").unwrap(), vec![Locale::parse("fr").unwrap()])
+        ProjectConfig::new(
+            Locale::parse("en").unwrap(),
+            vec![Locale::parse("fr").unwrap()],
+        )
     }
 
     fn write(root: &Path, rel: &str, contents: &[u8]) {
@@ -454,10 +474,7 @@ mod tests {
 
         let report = inventory(root, &config).unwrap();
 
-        assert_eq!(
-            entry(&report, "src/app.ts").status,
-            EntryStatus::Included
-        );
+        assert_eq!(entry(&report, "src/app.ts").status, EntryStatus::Included);
         assert!(matches!(
             entry(&report, "debug.log").reason,
             Some(ExclusionReason::GitIgnore { .. })
@@ -486,10 +503,7 @@ mod tests {
             entry(&report, "draft.tmp").reason,
             Some(ExclusionReason::ConfigExclude { .. })
         ));
-        assert_eq!(
-            entry(&report, "src/app.ts").status,
-            EntryStatus::Included
-        );
+        assert_eq!(entry(&report, "src/app.ts").status, EntryStatus::Included);
     }
 
     #[test]

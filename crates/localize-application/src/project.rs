@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
@@ -8,6 +7,7 @@ use localize_domain::{Locale, Project, ProjectConfig, ProjectId};
 
 use crate::config_store::{load_config, save_config};
 use crate::error::AppError;
+use crate::time::now_ms;
 
 /// Projet ouvert : racine canonique, identité stable et configuration validée.
 #[derive(Debug, Clone)]
@@ -72,15 +72,12 @@ impl ConfigPatch {
 pub fn project_id_for_root(root: &Path) -> Result<ProjectId, AppError> {
     let canonical = fs::canonicalize(root).map_err(|_| AppError::RootMissing(root.into()))?;
     let digest = Sha256::digest(canonical.to_string_lossy().as_bytes());
-    let short: String = digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect();
+    let short: String = digest
+        .iter()
+        .take(8)
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
     Ok(ProjectId::parse(format!("p_{short}"))?)
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_millis() as i64)
-        .unwrap_or_default()
 }
 
 fn context(root: &Path, config: &ProjectConfig) -> Result<ProjectContext, AppError> {
@@ -185,7 +182,14 @@ mod tests {
             ..ConfigPatch::default()
         };
         assert!(update_config(dir.path(), patch).is_err());
-        assert_eq!(open_project(dir.path()).unwrap().config.target_locales.len(), 1);
+        assert_eq!(
+            open_project(dir.path())
+                .unwrap()
+                .config
+                .target_locales
+                .len(),
+            1
+        );
     }
 
     #[test]

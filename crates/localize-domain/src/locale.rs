@@ -18,8 +18,7 @@ impl Locale {
             && subtags[0].len() == 2
             && subtags[0].chars().all(|c| c.is_ascii_alphabetic())
             && subtags[1..].iter().all(|subtag| {
-                (2..=8).contains(&subtag.len())
-                    && subtag.chars().all(|c| c.is_ascii_alphanumeric())
+                (2..=8).contains(&subtag.len()) && subtag.chars().all(|c| c.is_ascii_alphanumeric())
             });
         if !valid {
             return Err(DomainError::InvalidLocale(value.to_string()));

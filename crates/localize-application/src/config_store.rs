@@ -23,10 +23,11 @@ pub fn load_config(root: &Path) -> Result<ProjectConfig, AppError> {
         return Err(AppError::ConfigMissing(path));
     }
     let bytes = fs::read(&path).map_err(|error| AppError::io(&path, error))?;
-    let config: ProjectConfig = serde_json::from_slice(&bytes).map_err(|source| AppError::Json {
-        path: path.clone(),
-        source,
-    })?;
+    let config: ProjectConfig =
+        serde_json::from_slice(&bytes).map_err(|source| AppError::Json {
+            path: path.clone(),
+            source,
+        })?;
     config.validate()?;
     Ok(config)
 }
@@ -58,7 +59,10 @@ mod tests {
     use localize_domain::Locale;
 
     fn config() -> ProjectConfig {
-        ProjectConfig::new(Locale::parse("en").unwrap(), vec![Locale::parse("fr").unwrap()])
+        ProjectConfig::new(
+            Locale::parse("en").unwrap(),
+            vec![Locale::parse("fr").unwrap()],
+        )
     }
 
     #[test]

@@ -144,7 +144,9 @@ mod tests {
     #[test]
     fn deletes_with_project_cascade() {
         let (db, id) = setup();
-        db.files().apply(&id, &[file("src/a.ts", "h1")], &[]).unwrap();
+        db.files()
+            .apply(&id, &[file("src/a.ts", "h1")], &[])
+            .unwrap();
         db.connection()
             .execute("DELETE FROM projects WHERE id = ?1", params![id.as_str()])
             .unwrap();

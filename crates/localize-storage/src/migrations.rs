@@ -1,7 +1,8 @@
 /// Migrations appliquées dans l'ordre, chacune dans sa transaction.
-pub(super) const MIGRATIONS: &[(u32, &str)] = &[(
-    1,
-    r#"
+pub(super) const MIGRATIONS: &[(u32, &str)] = &[
+    (
+        1,
+        r#"
 CREATE TABLE projects (
     id TEXT PRIMARY KEY,
     root_path TEXT NOT NULL UNIQUE,

@@ -13,8 +13,10 @@ Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not us
 - `bun tauri dev` — the real app (Rust + webview).
 - `bun run typecheck` (`tsc --noEmit`), `bun run lint`, `bun run build` (`tsc -b && vite build`), `bun run format` (Prettier).
 - Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
+- Core Rust + CLI (workspace racine, séparé de `src-tauri/`) : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo build -p localize-cli` → `target/debug/localize`.
+- CLI : `localize init`, `localize config [--json] [set <clé> <valeur>]`, `localize index [--full] [--path <sous-chemin>] [--json]`, `localize status [--json]`, `localize explain-ignore <chemin> [--json]`. Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration invalide.
 
-No test runner is configured. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed.
+No test runner is configured for the frontend. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed and `cargo test --workspace` when the core changed.
 
 ## Suivi des tâches — Kaneo MCP
 

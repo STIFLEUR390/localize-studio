@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Squelette.** Aucun cas d'usage métier n'est encore implémenté : ni scan, ni index, ni gestion de ressources. Le dépôt contient l'application Tauri, un dashboard de démonstration et le cadrage complet.
+**Phase 1 livrée.** Le moteur Rust (workspace `crates/`) sait initialiser un projet, inventorier les fichiers avec une raison d'exclusion, hacher et indexer de façon incrémentale dans SQLite, maintenir le graphe de containment projet → fichiers. Aucune extraction de chaînes ni gestion de ressources n'est encore implémentée (phase 2).
 
-Prochaine étape : phase 1 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — inventaire de fichiers, `explain-ignore`, index incrémental SQLite, CLI `init` / `index` / `status`.
+Prochaine étape : phase 2 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — ressources JSON, extracteurs JavaScript/TypeScript et Vue, résolution clés ↔ ressources.
 
 ## Le problème visé
 
@@ -48,9 +48,16 @@ bun run typecheck
 bun run lint
 bun run build
 cd src-tauri && cargo check
+
+# moteur Rust + CLI
+cargo build -p localize-cli
+./target/debug/localize init --source-locale en --target-locale fr
+./target/debug/localize index
+./target/debug/localize status
+./target/debug/localize explain-ignore vendor/package/file.php
 ```
 
-Le frontend seul suffit pour travailler l'UI ; la CSP et les appels Rust ne se valident qu'avec `bun run tauri dev`.
+Le frontend seul suffit pour travailler l'UI ; la CSP et les appels Rust ne se valident qu'avec `bun run tauri dev`. Le moteur `crates/` est un workspace Cargo distinct de l'application Tauri.
 
 ## Documentation
 

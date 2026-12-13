@@ -5,10 +5,13 @@
 
 mod config_store;
 mod error;
+mod indexing;
 mod project;
+mod time;
 
 pub use config_store::config_fingerprint;
 pub use error::AppError;
+pub use indexing::{explain_ignore, project_status, run_index, RunIndexOptions, StatusView};
 pub use project::{
     init_project, open_project, project_id_for_root, update_config, ConfigPatch, InitOptions,
     ProjectContext,

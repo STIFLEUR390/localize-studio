@@ -58,8 +58,9 @@ impl Database {
     }
 
     fn configure(&self) -> Result<(), StorageError> {
-        self.conn
-            .execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
+        self.conn.execute_batch(
+            "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;",
+        )?;
         Ok(())
     }
 
@@ -71,9 +72,7 @@ impl Database {
             );",
         )?;
         let applied: Vec<u32> = {
-            let mut statement = self
-                .conn
-                .prepare("SELECT version FROM schema_migrations")?;
+            let mut statement = self.conn.prepare("SELECT version FROM schema_migrations")?;
             let versions = statement
                 .query_map([], |row| row.get(0))?
                 .collect::<Result<_, _>>()?;
@@ -114,14 +113,18 @@ mod tests {
         let first = Database::open(&path).unwrap();
         let versions: i64 = first
             .connection()
-            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         drop(first);
 
         let second = Database::open(&path).unwrap();
         let again: i64 = second
             .connection()
-            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         assert_eq!(versions, again);
         assert!(versions > 0);
