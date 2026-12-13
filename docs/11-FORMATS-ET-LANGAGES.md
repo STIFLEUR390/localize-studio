@@ -48,3 +48,37 @@ Pour chaque combinaison langage/framework :
 - Pas de réécriture d'expressions dynamiques sans preuve.
 - Les extracteurs inconnus doivent produire une limite explicite.
 - Les versions de parseurs et règles font partie des métadonnées d'index.
+
+## 6. Matrice réelle (phase 6)
+
+Légende : ✔ supporté et testé, ◐ partiel/avec limites, ✘ non supporté.
+
+| Langage / framework | Appels i18n | Textes en dur | Ressources lues | Ressources écrites | Limites connues |
+|---|---|---|---|---|---|
+| JS / TS / TSX | ✔ `t`, `$t`, `i18n.t`, `i18n.global.t`, `translate` | ✔ littéraux statiques | JSON, YAML, PO, ARB | JSON, ARB | JSX textuel non extrait ; clés dynamiques signalées |
+| React / Next | ✔ mêmes appels | ✔ littéraux statiques | JSON, YAML, PO, ARB | JSON, ARB | texte JSX non extrait |
+| Vue / Nuxt | ✔ script + template + interpolations | ✔ texte et attributs traduisibles | JSON, YAML | JSON | `>` dans un attribut corrigé ; templates très dynamiques partiels |
+| Svelte | ✔ script + markup `$t` | ✘ | JSON, YAML | JSON | texte de template non extrait |
+| Astro | ✔ frontmatter + markup `$t` | ✘ | JSON, YAML | JSON | texte de template non extrait |
+| PHP / Laravel / Blade | ✔ `__`, `trans`, `@lang`, `Lang::get`, `gettext`, `_e` | ✘ | PHP `lang/**` (préfixe fichier), JSON | JSON | pas de réécriture des tableaux PHP |
+| Rust | ✔ `t!`, `tr!`, `i18n!`, `translate!`, `gettext` | ✘ | JSON, YAML | JSON | raw strings ignorées ; macros personnalisées non reconnues |
+| Go | ✔ `i18n.T`, `T`, `MessageID`, `gettext.Get` | ✘ | JSON, YAML | JSON | appels via wrappers non reconnus |
+| Dart / Flutter | ✔ `AppLocalizations.of(context).x`, `S.of`, `context.l10n`, `tr`, `.tr()` | ✘ | ARB (JSON) | ARB (JSON) | getters générés uniquement ; pas de parser Dart complet |
+
+### Ressources
+
+| Format | Lecture | Écriture | QA |
+|---|---|---|---|
+| JSON | ✔ | ✔ (writer + CLI) | clés, placeholders, ICU |
+| ARB | ✔ (métadonnées `@` ignorées) | ✔ via JSON | idem JSON |
+| YAML | ✔ (mapping aplati) | ✘ (export JSON seulement) | idem JSON |
+| PO / POT | ✔ (msgid/msgstr, multi-lignes, échappements) | ✘ | idem JSON ; POT traité comme locale source |
+| PHP Laravel | ✔ (tableaux imbriqués, préfixe fichier) | ✘ | idem JSON |
+| ICU | ◐ placeholders + accolades équilibrées | — | pas de parseur ICU complet (pluriels/select non validés sémantiquement) |
+
+### Limites transverses
+
+- Les clés construites dynamiquement (`t(\`user.${id}\`)`) sont classées `dynamic_key`, jamais résolues.
+- Les textes en dur ne sont extraits que pour JS/TS/TSX et Vue ; les autres langages se concentrent sur les appels i18n.
+- Aucun code analysé n'est exécuté ; les parseurs sont des bibliothèques in-process.
+- Les formats en lecture seule restent couverts par l'index, la couverture et la QA ; leur écriture attend un adapter dédié.

@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 5 livrée (socle sécurité inclus).** Le CLI expose un contrat JSON versionné (`schema_version: 1`), des commandes non interactives, `plan preview/apply` avec précondition de hash et `rollback`, et un Skill agent. La sécurité de base est vérifiée par tests : aucun processus dans les crates d'analyse, chemins confinés (symlinks/`..`), limites `max_entries`/`max_depth`/`max_file_size`.
+**Phase 6 livrée.** Les extracteurs couvrent JS/TS/TSX, Vue/Nuxt, Svelte, Astro, PHP/Laravel, Rust, Go et Dart/Flutter. Les ressources JSON, ARB, YAML, PO/POT et PHP Laravel sont lues ; JSON/ARB sont écrits en sécurité. La matrice honnête (supports, limites, lecture/écriture) est dans [`docs/11-FORMATS-ET-LANGAGES.md`](docs/11-FORMATS-ET-LANGAGES.md).
 
-Prochaine étape : phase 6 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — PHP/Laravel, YAML/PO/ARB/ICU, Rust/Go, Flutter, Svelte/Astro.
+Prochaine étape : phase 7 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — workflows batch, QA personnalisée, mémoire de traduction, CI Git.
 
 ## Le problème visé
 
