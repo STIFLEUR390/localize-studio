@@ -151,6 +151,7 @@ pub fn inventory(root: &Path, config: &ProjectConfig) -> Result<InventoryReport,
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn walk(
     dir: &Path,
     root: &Path,

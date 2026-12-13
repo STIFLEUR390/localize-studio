@@ -76,11 +76,11 @@ fn agent_flow_preview_apply_rollback() {
     );
     assert!(preview.status.success());
     let plan = envelope(&preview);
-    let hash = plan["data"]["precondition_hash"].as_str().unwrap().to_string();
-    assert!(plan["data"]["diff"]
+    let hash = plan["data"]["precondition_hash"]
         .as_str()
         .unwrap()
-        .contains("Bienvenue"));
+        .to_string();
+    assert!(plan["data"]["diff"].as_str().unwrap().contains("Bienvenue"));
     assert!(fs::read_to_string(dir.path().join("locales/fr.json"))
         .unwrap()
         .contains("Accueil"));
@@ -143,14 +143,7 @@ fn stale_hash_and_outside_paths_are_refused() {
 
     let outside = localize(
         dir.path(),
-        &[
-            "plan",
-            "preview",
-            "../outside.json",
-            "a",
-            "b",
-            "--json",
-        ],
+        &["plan", "preview", "../outside.json", "a", "b", "--json"],
     );
     assert!(!outside.status.success());
     assert_eq!(envelope(&outside)["ok"], false);

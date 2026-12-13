@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 4 livrée.** Le desktop ajoute le profil produit fondé sur preuves, le glossaire par locale, les providers IA OpenAI-compatibles (clé via variable d'environnement), l'aperçu de prompt, la traduction unitaire et en lot avec validation déterministe, et la suggestion de fichier/clé. Les suggestions n'écrivent jamais seules : l'application passe par le plan/diff/rollback.
+**Phase 5 livrée (socle sécurité inclus).** Le CLI expose un contrat JSON versionné (`schema_version: 1`), des commandes non interactives, `plan preview/apply` avec précondition de hash et `rollback`, et un Skill agent. La sécurité de base est vérifiée par tests : aucun processus dans les crates d'analyse, chemins confinés (symlinks/`..`), limites `max_entries`/`max_depth`/`max_file_size`.
 
-Prochaine étape : phase 5 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — CLI agent-ready, contrat JSON versionné et Skill.
+Prochaine étape : phase 6 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — PHP/Laravel, YAML/PO/ARB/ICU, Rust/Go, Flutter, Svelte/Astro.
 
 ## Le problème visé
 

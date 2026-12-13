@@ -81,3 +81,25 @@ Corpus hostile versionné (symlinks, boucles, gros fichiers, JSON profond, exten
 - Analyse statique vs build/test sur du code non fiable : <https://safeguard.sh/resources/blog/static-analysis-or-build-and-test-which-is-safe-for-untrusted-code>
 - Gestion sûre des chemins (traversée, symlink, TOCTOU) : <https://docs.rs/strict-path>
 
+
+### 6.10 État d'implémentation (phase sécurité)
+
+- **Aucune exécution** : test de non-régression `crates/localize-application/tests/no_execution.rs` qui échoue si `std::process::Command` apparaît dans les 10 crates d'analyse (CLI/bench exclus). Le CLI n'exécute que ses propres cas d'usage.
+- **Chemins** : le walker ne suit pas les symlinks ; le writer canonicalise, confine à la racine et vérifie le hash. Tests dédiés : symlink vers l'extérieur, `../hors-projet`, chemin absolu hors racine.
+- **Limites** : `max_file_size` (1 Mio par défaut), `max_entries` (200 000), `max_depth` (64), profondeur JSON gérée par serde ; le walker échoue explicitement (`LimitExceeded`) au-delà. Tous les seuils sont dans `.localize/config.json`.
+- **Copie `.txt`** : non implémentée comme mécanisme de sécurité. Elle n'ajouterait rien puisque la lecture est déjà in-process et read-only ; elle reste une option de défense en profondeur si un jour des outils externes lisent le cache.
+- **Tauri** : CSP prod/dev explicite, capabilities minimales, bridge MCP enregistré uniquement en debug et bindé sur `127.0.0.1`, aucune commande shell, validation des entrées via les cas d'usage (racine canonique, writer confiné).
+- **CLI** : contrat JSON v1, erreurs JSON, stdin jamais lu, écritures uniquement via `plan apply --hash` ou `--write`, aucun secret dans les sorties.
+- **Revue Strix** : non exécutée dans cette passe. Les tests hostiles ci-dessus couvrent les invariants ; lancer `find-security-vulnerabilities-in-code` reste la prochaine étape de revue indépendante.
+
+### 6.11 Limites de configuration
+
+```json
+{
+  "max_file_size": 1048576,
+  "max_entries": 200000,
+  "max_depth": 64
+}
+```
+
+Ces clés sont optionnelles (valeurs par défaut) et validées : `max_entries > 0`, `1 ≤ max_depth ≤ 256`. Un dépassement renvoie une erreur explicite, jamais une analyse partielle silencieuse.
