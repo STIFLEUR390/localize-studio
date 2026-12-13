@@ -1,0 +1,15 @@
+//! Cas d'usage applicatifs partagés par le CLI, le desktop et le futur adaptateur MCP.
+//!
+//! La couche ne connaît que les entités du domaine et les fichiers du projet ;
+//! elle ne contient ni SQL ni code d'interface.
+
+mod config_store;
+mod error;
+mod project;
+
+pub use config_store::config_fingerprint;
+pub use error::AppError;
+pub use project::{
+    init_project, open_project, project_id_for_root, update_config, ConfigPatch, InitOptions,
+    ProjectContext,
+};
