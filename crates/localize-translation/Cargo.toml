@@ -1,0 +1,9 @@
+[package]
+name = "localize-translation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+localize-domain = { workspace = true }
+localize-qa = { workspace = true }
