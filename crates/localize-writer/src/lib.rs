@@ -343,6 +343,36 @@ mod tests {
     }
 
     #[test]
+    fn refuses_parent_traversal() {
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("project");
+        fs::create_dir_all(root.join("locales")).unwrap();
+        fs::write(root.join("locales/fr.json"), "{\"a\":\"b\"}\n").unwrap();
+        fs::write(parent.path().join("outside.json"), "{\"a\":\"b\"}\n").unwrap();
+        assert!(matches!(
+            build_plan(&root, Path::new("../outside.json"), "a", "c"),
+            Err(WriterError::OutsideRoot(_))
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_symlink_escapes() {
+        let dir = project();
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("secret.json"), "{\"a\":\"b\"}\n").unwrap();
+        std::os::unix::fs::symlink(
+            outside.path().join("secret.json"),
+            dir.path().join("locales/link.json"),
+        )
+        .unwrap();
+        assert!(matches!(
+            build_plan(dir.path(), Path::new("locales/link.json"), "a", "c"),
+            Err(WriterError::OutsideRoot(_))
+        ));
+    }
+
+    #[test]
     fn refuses_a_backup_outside_the_backup_directory() {
         let dir = project();
         assert!(matches!(
