@@ -2,6 +2,8 @@ use tauri::webview::PageLoadEvent;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_plugin_opener::OpenerExt;
 
+mod commands;
+
 fn external_navigation_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::<R>::new("external-navigation")
         .on_navigation(|webview, url| {
@@ -56,6 +58,18 @@ pub fn run() {
         )
         .plugin(tauri_plugin_opener::init())
         .plugin(external_navigation_plugin())
+        .invoke_handler(tauri::generate_handler![
+            commands::localize_status,
+            commands::localize_config,
+            commands::localize_init,
+            commands::localize_update_config,
+            commands::localize_index,
+            commands::localize_scan,
+            commands::localize_validate,
+            commands::localize_preview,
+            commands::localize_apply,
+            commands::localize_rollback,
+        ])
         .on_page_load(|webview, payload| {
             if webview.label() == "main" && matches!(payload.event(), PageLoadEvent::Finished) {
                 log::info!("main webview finished loading");

@@ -1,38 +1,155 @@
-import type { CSSProperties } from "react"
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
+import { useCallback, useEffect, useState, type CSSProperties } from "react"
+
+import { AppHeader } from "@/components/app-header"
+import { AppNav, type Page } from "@/components/app-nav"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import data from "@/app/dashboard/data.json"
+import {
+  api,
+  type ExtractionReport,
+  type Issue,
+  type StatusView,
+} from "@/lib/api"
+import type { TranslationKey } from "@/lib/i18n"
+import { DashboardPage } from "@/pages/dashboard"
+
+const STORAGE_KEY = "localize.project-root"
+
+const TITLES: Record<Page, TranslationKey> = {
+  dashboard: "dashboard.title",
+  explorer: "explorer.title",
+  editor: "editor.title",
+  qa: "qa.title",
+  settings: "settings.title",
+}
 
 export default function App() {
+  const [root, setRoot] = useState(
+    () => window.localStorage.getItem(STORAGE_KEY) ?? ""
+  )
+  const [page, setPage] = useState<Page>("dashboard")
+  const [status, setStatus] = useState<StatusView | null>(null)
+  const [scan, setScan] = useState<ExtractionReport | null>(null)
+  const [issues, setIssues] = useState<Issue[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async (target: string) => {
+    if (!target) {
+      setStatus(null)
+      setScan(null)
+      setIssues([])
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const nextStatus = await api.status(target)
+      setStatus(nextStatus)
+      const report = await api.scan(target)
+      setScan(report)
+      setIssues(report ? await api.validate(target) : [])
+    } catch (caught) {
+      setStatus(null)
+      setScan(null)
+      setIssues([])
+      setError(String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    // Chargement initial puis à chaque changement de projet.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load(root)
+  }, [load, root])
+
+  const openProject = (path: string) => {
+    const trimmed = path.trim()
+    if (!trimmed) return
+    window.localStorage.setItem(STORAGE_KEY, trimmed)
+    setRoot(trimmed)
+    setPage("dashboard")
+  }
+
+  const initialise = async (
+    path: string,
+    source: string,
+    targets: string[],
+    force: boolean
+  ) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.init(path, source, targets, force)
+      window.localStorage.setItem(STORAGE_KEY, path)
+      setRoot(path)
+      await load(path)
+    } catch (caught) {
+      setError(String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const runIndex = async (full: boolean) => {
+    if (!root) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.index(root, full)
+      await load(root)
+    } catch (caught) {
+      setError(String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <TooltipProvider>
       <SidebarProvider
         style={
           {
-            "--sidebar-width": "calc(var(--spacing) * 72)",
+            "--sidebar-width": "calc(var(--spacing) * 64)",
             "--header-height": "calc(var(--spacing) * 12)",
           } as CSSProperties
         }
       >
-        <AppSidebar variant="inset" />
+        <AppNav page={page} root={root} onNavigate={setPage} />
         <SidebarInset>
-          <SiteHeader />
-          <div className="flex flex-1 flex-col">
-            <div className="@container/main flex flex-1 flex-col gap-2">
-              <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-                <SectionCards />
-                <div className="px-4 lg:px-6">
-                  <ChartAreaInteractive />
-                </div>
-                <DataTable data={data} />
-              </div>
-            </div>
-          </div>
+          <AppHeader
+            title={TITLES[page]}
+            root={root}
+            busy={busy}
+            onRefresh={() => void load(root)}
+            onIndex={() => void runIndex(false)}
+          />
+          <main className="@container/main flex-1 space-y-4 p-4 lg:p-6">
+            {error && page !== "dashboard" ? (
+              <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+
+            {page === "dashboard" ? (
+              <DashboardPage
+                key={root}
+                root={root}
+                status={status}
+                scan={scan}
+                issues={issues}
+                busy={busy}
+                error={error}
+                onOpenProject={openProject}
+                onInitProject={(path, source, targets) =>
+                  initialise(path, source, targets, false)
+                }
+                onIndex={runIndex}
+              />
+            ) : null}
+          </main>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
