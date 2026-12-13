@@ -5,6 +5,7 @@
 
 mod config;
 mod error;
+mod extraction;
 mod file;
 mod index;
 mod inventory;
@@ -13,6 +14,10 @@ mod project;
 
 pub use config::{ProjectConfig, CONFIG_RELATIVE_PATH, INDEX_RELATIVE_PATH};
 pub use error::DomainError;
+pub use extraction::{
+    CandidateKind, CoverageStats, ExtractionReport, KeyUsage, LocaleCoverage, ResolvedUsage,
+    ResourceKey, SourceSpan, StringCandidate, UsageStatus,
+};
 pub use file::{FileKind, FileLanguage, FileRecord};
 pub use index::{IndexReport, IndexSummary};
 pub use inventory::{EntryStatus, ExclusionReason, InventoryEntry, InventoryReport};
