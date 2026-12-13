@@ -42,4 +42,6 @@ pub enum AppError {
     NoExtraction,
     #[error("écriture : {0}")]
     Writer(#[from] localize_writer::WriterError),
+    #[error("contexte : {0}")]
+    Context(#[from] localize_context::ContextError),
 }

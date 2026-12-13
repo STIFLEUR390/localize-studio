@@ -29,3 +29,4 @@ localize-resources = { path = "crates/localize-resources" }
 localize-extractors = { path = "crates/localize-extractors" }
 localize-qa = { path = "crates/localize-qa" }
 localize-writer = { path = "crates/localize-writer" }
+localize-context = { path = "crates/localize-context" }

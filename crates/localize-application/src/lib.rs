@@ -4,6 +4,7 @@
 //! elle ne contient ni SQL ni code d'interface.
 
 mod config_store;
+mod context;
 mod error;
 mod extraction;
 mod indexing;
@@ -13,6 +14,7 @@ mod time;
 mod writer;
 
 pub use config_store::config_fingerprint;
+pub use context::{load_project_profile, refresh_project_profile, save_project_profile};
 pub use error::AppError;
 pub use extraction::scan_report;
 pub use indexing::{explain_ignore, project_status, run_index, RunIndexOptions, StatusView};

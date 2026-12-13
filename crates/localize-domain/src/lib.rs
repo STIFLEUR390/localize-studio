@@ -4,6 +4,7 @@
 //! les entités, valeurs et invariants de la localisation.
 
 mod config;
+mod context;
 mod error;
 mod extraction;
 mod file;
@@ -12,8 +13,11 @@ mod inventory;
 mod issue;
 mod locale;
 mod project;
+mod provider;
+mod translation;
 
 pub use config::{ProjectConfig, CONFIG_RELATIVE_PATH, INDEX_RELATIVE_PATH};
+pub use context::{Evidence, GlossaryTerm, ProjectProfile};
 pub use error::DomainError;
 pub use extraction::{
     CandidateKind, CoverageStats, ExtractionReport, KeyUsage, LocaleCoverage, ResolvedUsage,
@@ -25,3 +29,7 @@ pub use inventory::{EntryStatus, ExclusionReason, InventoryEntry, InventoryRepor
 pub use issue::{Issue, Severity};
 pub use locale::Locale;
 pub use project::{Project, ProjectId};
+pub use provider::{ProviderConfig, ProviderTest};
+pub use translation::{
+    BatchResult, DestinationSuggestion, PromptPreview, TranslationRequest, TranslationSuggestion,
+};
