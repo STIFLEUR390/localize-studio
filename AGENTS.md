@@ -103,6 +103,6 @@ Deeper notes (verified versions, pitfalls, diagnosis table) live in `.ai-memory/
 - The version is duplicated in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`; keep all three in sync.
 - The Rust crate is `tauri-native` / lib `tauri_native_lib`; `main.rs` calls `tauri_native_lib::run()` — renaming means touching both.
 - Release: push a `v*` tag or run the `Release` workflow (`.github/workflows/release.yml`) — builds Windows/macOS/Linux with `tauri-action` and creates a draft GitHub release.
-- Mise à jour : `tauri-plugin-updater` + `tauri-plugin-process`, endpoint `releases/latest/download/latest.json`, clé publique dans `src-tauri/tauri.conf.json`, clé privée **hors dépôt** (`~/.config/localize-studio/updater.key`) et secret GitHub `TAURI_SIGNING_PRIVATE_KEY`. `bun tauri build` exige `TAURI_SIGNING_PRIVATE_KEY` (ou échoue sur `createUpdaterArtifacts`).
+- Mise à jour : `tauri-plugin-updater` + `tauri-plugin-process`, endpoint `releases/latest/download/latest.json`, clé publique dans `src-tauri/tauri.conf.json`, clé privée **hors dépôt** (`~/.tauri/localize-studio.key`) et secret GitHub `TAURI_SIGNING_PRIVATE_KEY`. `bun tauri build` exige `TAURI_SIGNING_PRIVATE_KEY` (ou échoue sur `createUpdaterArtifacts`).
 - Instance unique : `tauri-plugin-single-instance` enregistré en premier dans `src-tauri/src/lib.rs` (restaure et focalise la fenêtre existante).
 - `src-tauri/gen/` and `src-tauri/target/` are generated; never edit or commit them.

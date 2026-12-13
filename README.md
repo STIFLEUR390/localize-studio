@@ -71,9 +71,9 @@ L'application embarque la mise à jour automatique : un build de paquet doit êt
 
 ```bash
 # clé unique du projet, hors dépôt
-bun tauri signer generate -w ~/.config/localize-studio/updater.key
+bun tauri signer generate -w ~/.tauri/localize-studio.key
 
-TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.config/localize-studio/updater.key)" \
+TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/localize-studio.key)" \
   bun tauri build
 ```
 
