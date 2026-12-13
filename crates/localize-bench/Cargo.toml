@@ -1,0 +1,21 @@
+[package]
+name = "localize-bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "localize-bench"
+path = "src/main.rs"
+
+[dependencies]
+localize-domain = { workspace = true }
+localize-extractors = { workspace = true }
+localize-graph = { workspace = true }
+localize-indexer = { workspace = true }
+localize-storage = { workspace = true }
+tree-sitter = "0.27"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
+petgraph = "0.8"
+tempfile = { workspace = true }
