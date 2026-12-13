@@ -32,3 +32,52 @@ La liste de protection doit être visible, configurable et testée.
 
 ## 5. Journaux
 Journaliser les opérations, erreurs, versions et changements ; ne pas journaliser les contenus sensibles ni secrets.
+
+## 6. Analyse de code non fiable
+
+Localize Studio lit des dépôts qui ne sont pas nécessairement de confiance. La règle centrale est : **lire n'est pas exécuter**.
+
+### 6.1 Invariants
+- Aucun `cargo`, `rustc`, `node`, `npm`, `php`, `python`, `dart` ou `sh` lancé sur le dépôt analysé.
+- Aucun `build.rs`, script npm, tâche composer, test ou binaire du dépôt exécuté.
+- Aucune écriture dans le dépôt hors d'un plan accepté (voir §4 et le writer).
+- Aucun réseau implicite pendant l'analyse.
+- Les parseurs sont des bibliothèques in-process ; une erreur de parseur ne doit jamais conduire à une exécution.
+
+### 6.2 Le cas Rust et les autres langages
+Un fichier `.rs` est traité comme du texte : pas de compilation, pas de macro ni de proc-macro, pas de `cargo metadata`, `build`, `test`, `run`. Même principe pour JS/TS (`eval` interdit), Vue (pas de compilation SFC), PHP (pas d'inclusion), Dart, Go. La détection de langage ne sert qu'à choisir le scanner.
+
+### 6.3 Idée « copie en .txt »
+- Copie **read-only** dans le cache de l'application (`.localize/cache`), extension neutre, sans bit exécutable, taille bornée.
+- Le langage reste porté par les métadonnées : la copie `.txt` ne doit pas faire perdre le scanner d'origine.
+- Jamais de renommage de l'original, jamais de restauration d'extension à sa place. Toute modification passe par le writer (plan, diff, hash, sauvegarde, rollback).
+- L'extension **n'est pas une frontière de sécurité** : un `.txt` reste lisible par n'importe quel outil. La protection réelle est l'absence d'interpréteur et de subprocess. La copie est une défense en profondeur, pas une garantie.
+- Ne pas copier les secrets (§2) ; supprimer le cache à la fermeture du projet si l'option est active.
+
+### 6.4 Chemins et système de fichiers
+- Symlinks non suivis, boucles de répertoires refusées, `..` rejeté.
+- Canonicaliser puis vérifier la containment ; attention au TOCTOU entre validation et lecture/écriture (préférer des handles ou des API de type `openat2`/`cap-std`).
+- Lecture seule, permissions minimales, aucun fichier temporaire exécutable.
+
+### 6.5 Limites de ressources
+Borner la taille des fichiers, la profondeur, le nombre d'entrées, la longueur des clés et valeurs, le temps d'analyse ; erreurs explicites ; aucune allocation non bornée.
+
+### 6.6 Tauri
+- CSP prod et dev explicites, capabilities minimales, validation de toutes les entrées de commandes (racine, chemins, locales).
+- Aucun plugin shell, aucun contenu distant.
+- Bridge MCP en développement uniquement, bind `127.0.0.1`, jamais en release.
+- Signature des mises à jour, aucun secret dans les logs.
+
+### 6.7 CLI
+- Aucune interpolation shell construite depuis une entrée ; chemins confinés au projet ; JSON échappé ; limites d'affichage ; codes de sortie stables ; pas de secrets dans les rapports.
+- Comportement identique hors TTY.
+
+### 6.8 Tests
+Corpus hostile versionné (symlinks, boucles, gros fichiers, JSON profond, extension trompeuse, Unicode), tests de non-régression, puis revue avec un skill Strix et rejeu après correctifs.
+
+### 6.9 Références externes
+- Tauri — Security : <https://v2.tauri.app/security/> et Capabilities : <https://v2.tauri.app/security/capabilities/>
+- Rust — CVE-2022-21658 (TOCTOU symlink) : <https://blog.rust-lang.org/2022/01/20/cve-2022-21658.html>
+- Analyse statique vs build/test sur du code non fiable : <https://safeguard.sh/resources/blog/static-analysis-or-build-and-test-which-is-safe-for-untrusted-code>
+- Gestion sûre des chemins (traversée, symlink, TOCTOU) : <https://docs.rs/strict-path>
+

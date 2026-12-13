@@ -50,6 +50,20 @@ Serveur `@hypothesi/tauri-mcp-server` (binaire `mcp-server-tauri`, installé glo
 - Vérifier les GitHub Actions (`gh run list`, `gh run watch`) quand le push le justifie ; seul le workflow `Release` (tag `v*` ou dispatch) existe aujourd'hui, donc un push simple ne le déclenche pas.
 - Message de commit au format `<type>(<scope>): <résumé>`, en français, et référencer `LS-<numéro>` dans le corps.
 
+## Sécurité — code analysé
+
+Les règles complètes sont dans [`docs/13-SECURITE-PRIVACY.md`](docs/13-SECURITE-PRIVACY.md), section « Analyse de code non fiable ». À respecter dans tout le moteur et le CLI :
+
+- **Ne jamais exécuter** le code analysé : pas de `cargo`/`rustc`/`node`/`php`/`python`/`dart`, pas de `build.rs`, script npm, test ou binaire du dépôt.
+- Les parseurs sont des bibliothèques in-process ; aucun `std::process::Command` dans les crates d'analyse.
+- Lecture seule, taille et profondeur bornées, UTF-8 vérifié ; aucune allocation non bornée.
+- Symlinks non suivis, `..` rejeté, chemins canoniques confinés à la racine ; le writer vérifie hash + containment + backup.
+- Une copie de travail `.txt` éventuelle est read-only, sans bit exécutable, et **n'est pas une sandbox** : ne jamais renommer l'original ni restaurer une extension à sa place.
+- Tauri : capabilities minimales, CSP explicite, validation des entrées IPC, aucun plugin shell, bridge MCP strictement dev/localhost.
+- Le CLI n'interpole rien dans un shell et ne journalise aucun secret.
+
+La phase « Phase sécurité — analyse statique et durcissement » (Kaneo) porte les sous-tâches de vérification.
+
 ## Non-obvious wiring
 
 - The main window is created `visible: false` and shown from `src-tauri/src/lib.rs` `on_page_load` once the page reports `Finished`. A blank window on launch means that hook didn't run — don't add another `show()` call.
