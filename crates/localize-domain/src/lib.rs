@@ -1,0 +1,20 @@
+//! Types métier partagés par le CLI, le desktop et les futurs adaptateurs MCP.
+//!
+//! Aucune dépendance à l'interface, au stockage ou à un provider IA : uniquement
+//! les entités, valeurs et invariants de la localisation.
+
+mod config;
+mod error;
+mod file;
+mod index;
+mod inventory;
+mod locale;
+mod project;
+
+pub use config::{ProjectConfig, CONFIG_RELATIVE_PATH, INDEX_RELATIVE_PATH};
+pub use error::DomainError;
+pub use file::{FileKind, FileLanguage, FileRecord};
+pub use index::{IndexReport, IndexSummary};
+pub use inventory::{EntryStatus, ExclusionReason, InventoryEntry, InventoryReport};
+pub use locale::Locale;
+pub use project::{Project, ProjectId};

@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+globset = "0.4"
+sha2 = "0.10"
+rusqlite = { version = "0.32", features = ["bundled"] }
+clap = { version = "4", features = ["derive"] }
+tempfile = "3"
+
+localize-domain = { path = "crates/localize-domain" }
+localize-indexer = { path = "crates/localize-indexer" }
+localize-storage = { path = "crates/localize-storage" }
+localize-graph = { path = "crates/localize-graph" }
+localize-application = { path = "crates/localize-application" }
