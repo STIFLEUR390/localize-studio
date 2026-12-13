@@ -1,0 +1,1 @@
+{ "name": "fixture-vue-nuxt", "private": true, "type": "module", "dependencies": { "nuxt": "^3.0.0", "vue-i18n": "^10.0.0" } }
