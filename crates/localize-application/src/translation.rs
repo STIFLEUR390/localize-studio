@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use localize_domain::{
-    BatchResult, GlossaryTerm, Locale, ProjectProfile, PromptPreview, TranslationRequest,
-    TranslationSuggestion,
+    BatchResult, DestinationSuggestion, GlossaryTerm, Locale, ProjectProfile, PromptPreview,
+    TranslationRequest, TranslationSuggestion,
 };
 use localize_providers::{HttpProvider, Provider, ProviderError};
 use localize_translation::{build_prompt, validate_suggestion};
@@ -80,6 +80,22 @@ pub fn translate_batch(
     let config = find_provider(root, provider_id)?;
     let provider = HttpProvider::new(config)?;
     translate_batch_with(root, &provider, target, limit)
+}
+
+/// Propose fichier et clé sans créer ni modifier de ressource.
+pub fn suggest_destination(
+    root: &Path,
+    target: Locale,
+    source_text: String,
+    existing_key: Option<String>,
+) -> Result<DestinationSuggestion, AppError> {
+    let report = scan_report(root)?;
+    Ok(localize_translation::suggest_destination(
+        &report.resources,
+        &target,
+        existing_key.as_deref(),
+        &source_text,
+    ))
 }
 
 pub(crate) fn translate_batch_with<P: Provider + ?Sized>(
