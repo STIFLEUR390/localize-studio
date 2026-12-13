@@ -5,6 +5,7 @@ use localize_domain::{ProviderConfig, ProviderTest};
 use crate::error::ProviderError;
 
 pub trait Provider {
+    fn config(&self) -> &ProviderConfig;
     fn test(&self) -> Result<ProviderTest, ProviderError>;
     fn complete(&self, system: &str, user: &str) -> Result<String, ProviderError>;
 }
@@ -46,6 +47,10 @@ impl HttpProvider {
 }
 
 impl Provider for HttpProvider {
+    fn config(&self) -> &ProviderConfig {
+        &self.config
+    }
+
     fn test(&self) -> Result<ProviderTest, ProviderError> {
         let key = self.api_key()?;
         let start = Instant::now();

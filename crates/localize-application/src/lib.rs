@@ -12,6 +12,7 @@ mod project;
 mod providers;
 mod qa;
 mod time;
+mod translation;
 mod writer;
 
 pub use config_store::config_fingerprint;
@@ -28,4 +29,5 @@ pub use project::{
 };
 pub use providers::{delete_provider, providers, save_provider, test_provider};
 pub use qa::validate_project;
+pub use translation::{translate_batch, translate_string, translation_prompt};
 pub use writer::{apply_change, preview_change, rollback_change};

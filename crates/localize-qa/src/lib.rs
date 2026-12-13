@@ -7,6 +7,8 @@ mod placeholders;
 
 use localize_domain::{ExtractionReport, Issue, ProjectConfig, Severity};
 
+pub use placeholders::placeholders;
+
 pub fn validate(report: &ExtractionReport, config: &ProjectConfig) -> Vec<Issue> {
     let mut issues = Vec::new();
     for error in &report.errors {

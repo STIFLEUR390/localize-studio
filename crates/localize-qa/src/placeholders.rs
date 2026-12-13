@@ -131,7 +131,7 @@ fn has_duplicates(placeholders: &[String]) -> bool {
 }
 
 /// Extrait les placeholders ICU, handlebars, printf et `${...}` dans l'ordre.
-pub(crate) fn placeholders(value: &str) -> Vec<String> {
+pub fn placeholders(value: &str) -> Vec<String> {
     let mut found = Vec::new();
     let handlebars = HANDLEBARS
         .get_or_init(|| Regex::new(r"\{\{\s*([^{}]+?)\s*\}\}").expect("regex handlebars valide"));

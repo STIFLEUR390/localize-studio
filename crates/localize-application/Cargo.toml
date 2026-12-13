@@ -15,6 +15,7 @@ localize-qa = { workspace = true }
 localize-writer = { workspace = true }
 localize-context = { workspace = true }
 localize-providers = { workspace = true }
+localize-translation = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

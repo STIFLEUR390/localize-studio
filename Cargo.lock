@@ -611,6 +611,7 @@ dependencies = [
  "localize-qa",
  "localize-resources",
  "localize-storage",
+ "localize-translation",
  "localize-writer",
  "serde",
  "serde_json",
@@ -741,6 +742,14 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "localize-translation"
+version = "0.1.0"
+dependencies = [
+ "localize-domain",
+ "localize-qa",
 ]
 
 [[package]]
