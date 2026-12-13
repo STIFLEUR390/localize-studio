@@ -1,0 +1,12 @@
+[package]
+name = "localize-graph"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+localize-domain = { workspace = true }
+localize-storage = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }

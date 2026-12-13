@@ -43,4 +43,30 @@ CREATE TABLE index_runs (
 );
 CREATE INDEX index_runs_project_finished ON index_runs(project_id, finished_at DESC);
 "#,
-)];
+    ),
+    (
+        2,
+        r#"
+CREATE TABLE graph_nodes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    ref_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    UNIQUE (project_id, kind, ref_id)
+);
+CREATE INDEX graph_nodes_project_kind ON graph_nodes(project_id, kind);
+
+CREATE TABLE graph_edges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    source_id INTEGER NOT NULL REFERENCES graph_nodes(id) ON DELETE CASCADE,
+    target_id INTEGER NOT NULL REFERENCES graph_nodes(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    UNIQUE (project_id, source_id, target_id, kind)
+);
+CREATE INDEX graph_edges_source ON graph_edges(project_id, source_id);
+CREATE INDEX graph_edges_target ON graph_edges(project_id, target_id);
+"#,
+    ),
+];
