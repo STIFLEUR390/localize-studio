@@ -3,11 +3,13 @@
 //! La couche ne connaît que les entités du domaine et les fichiers du projet ;
 //! elle ne contient ni SQL ni code d'interface.
 
+mod batch;
 mod config_store;
 mod context;
 mod error;
 mod extraction;
 mod indexing;
+mod memory;
 mod project;
 mod providers;
 mod qa;
@@ -15,6 +17,7 @@ mod time;
 mod translation;
 mod writer;
 
+pub use batch::{list_batches, resume_batch, start_batch};
 pub use config_store::config_fingerprint;
 pub use context::{
     add_glossary_term, glossary, load_project_profile, refresh_project_profile,
@@ -23,6 +26,7 @@ pub use context::{
 pub use error::AppError;
 pub use extraction::scan_report;
 pub use indexing::{explain_ignore, project_status, run_index, RunIndexOptions, StatusView};
+pub use memory::{add_memory_entry, approve_memory, memory, search_memory};
 pub use project::{
     init_project, open_project, project_id_for_root, update_config, ConfigPatch, InitOptions,
     ProjectContext,

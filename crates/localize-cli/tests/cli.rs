@@ -211,3 +211,34 @@ fn resources_refuse_paths_outside_the_project() {
     let export = localize(&dir, &["resources", "export", "../outside.json"]);
     assert!(!export.status.success());
 }
+
+#[test]
+fn memory_add_search_and_list_flow() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(localize(dir.path(), &["init"]).status.success());
+
+    let added = localize(
+        dir.path(),
+        &[
+            "memory", "add", "Home", "Accueil", "--locale", "fr", "--json",
+        ],
+    );
+    assert!(added.status.success());
+    assert_eq!(envelope_value(&added)["command"], "memory.add");
+
+    let found = localize(
+        dir.path(),
+        &["memory", "search", "Home", "--locale", "fr", "--json"],
+    );
+    assert!(found.status.success());
+    let hit = &envelope_value(&found)["data"];
+    assert_eq!(hit["entry"]["target_text"], "Accueil");
+    assert_eq!(hit["score"], 100);
+
+    let listed = localize(dir.path(), &["memory", "list", "--json"]);
+    assert_eq!(envelope_value(&listed)["data"].as_array().unwrap().len(), 1);
+}
+
+fn envelope_value(output: &Output) -> serde_json::Value {
+    serde_json::from_slice(&output.stdout).unwrap()
+}

@@ -3,8 +3,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    apply_change, explain_ignore, init_project, open_project, preview_change, project_status,
-    resolve_project_file, rollback_change, run_index, scan_report, update_config, validate_project,
+    apply_change, approve_memory, explain_ignore, init_project, list_batches, memory, open_project,
+    preview_change, project_status, resolve_project_file, resume_batch, rollback_change, run_index,
+    scan_report, search_memory, start_batch, translate_string, update_config, validate_project,
     AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
@@ -89,6 +90,16 @@ enum Command {
         #[command(subcommand)]
         action: PlanAction,
     },
+    /// Gère la mémoire de traduction approuvée.
+    Memory {
+        #[command(subcommand)]
+        action: MemoryAction,
+    },
+    /// Traduit une chaîne ou un lot via un provider configuré.
+    Translate {
+        #[command(subcommand)]
+        action: TranslateAction,
+    },
     /// Restaure une sauvegarde créée par `plan apply`.
     Rollback {
         backup: String,
@@ -124,6 +135,76 @@ enum ResourcesAction {
     },
     /// Vérifie qu'un fichier de ressources est lisible.
     Validate { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum MemoryAction {
+    /// Liste les traductions approuvées.
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Cherche une traduction exacte ou proche.
+    Search {
+        text: String,
+        #[arg(long)]
+        locale: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ajoute une traduction approuvée (action humaine explicite).
+    Add {
+        source: String,
+        target: String,
+        #[arg(long)]
+        locale: String,
+        #[arg(long)]
+        key: Option<String>,
+        #[arg(long)]
+        provider: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum TranslateAction {
+    /// Traduit une chaîne unique (aperçu du prompt possible dans le Desktop).
+    String {
+        #[arg(long)]
+        provider: String,
+        #[arg(long)]
+        locale: String,
+        #[arg(long, default_value = "")]
+        key: String,
+        #[arg(long)]
+        text: String,
+        #[arg(long, default_value = "")]
+        context: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Crée et exécute un lot, ou reprend un job existant.
+    Batch {
+        #[arg(long)]
+        provider: Option<String>,
+        #[arg(long)]
+        locale: Option<String>,
+        #[arg(long)]
+        limit: Option<usize>,
+        #[arg(long)]
+        resume: Option<String>,
+        /// Crée le job sans l'exécuter.
+        #[arg(long)]
+        queue: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Liste les jobs de traduction persistés.
+    Jobs {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -184,6 +265,16 @@ fn command_name(command: &Command) -> &'static str {
         Command::Plan { action } => match action {
             PlanAction::Preview { .. } => "plan.preview",
             PlanAction::Apply { .. } => "plan.apply",
+        },
+        Command::Translate { action } => match action {
+            TranslateAction::String { .. } => "translate.string",
+            TranslateAction::Batch { .. } => "translate.batch",
+            TranslateAction::Jobs { .. } => "translate.jobs",
+        },
+        Command::Memory { action } => match action {
+            MemoryAction::List { .. } => "memory.list",
+            MemoryAction::Search { .. } => "memory.search",
+            MemoryAction::Add { .. } => "memory.add",
         },
         Command::Rollback { .. } => "rollback",
         Command::Resources { .. } => "resources",
@@ -375,6 +466,148 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                 } else {
                     println!("appliqué : {}", file.display());
                     println!("sauvegarde : {}", result.backup_path);
+                }
+                Ok(0)
+            }
+        },
+        Command::Memory { action } => match action {
+            MemoryAction::List { json } => {
+                let entries = memory(root)?;
+                if json {
+                    print_json("memory.list", &entries);
+                } else {
+                    for entry in entries {
+                        println!(
+                            "{} → {} [{}]",
+                            entry.source_text, entry.target_text, entry.target_locale
+                        );
+                    }
+                }
+                Ok(0)
+            }
+            MemoryAction::Search { text, locale, json } => {
+                let hit = search_memory(root, &text, locale.parse::<Locale>()?)?;
+                if json {
+                    print_json("memory.search", &hit);
+                } else if let Some(hit) = hit {
+                    println!(
+                        "{} ({}, {} %)",
+                        hit.entry.target_text, hit.reason, hit.score
+                    );
+                } else {
+                    println!("aucune correspondance");
+                }
+                Ok(0)
+            }
+            MemoryAction::Add {
+                source,
+                target,
+                locale,
+                key,
+                provider,
+                json,
+            } => {
+                let entries = approve_memory(
+                    root,
+                    &source,
+                    &target,
+                    locale.parse::<Locale>()?,
+                    key,
+                    provider,
+                )?;
+                if json {
+                    print_json("memory.add", &entries);
+                } else {
+                    println!("{} entrées en mémoire", entries.len());
+                }
+                Ok(0)
+            }
+        },
+        Command::Translate { action } => match action {
+            TranslateAction::String {
+                provider,
+                locale,
+                key,
+                text,
+                context,
+                json,
+            } => {
+                let locale = locale.parse::<Locale>()?;
+                let suggestion = translate_string(root, &provider, locale, key, text, context)?;
+                if json {
+                    print_json("translate.string", &suggestion);
+                } else {
+                    println!("{}", suggestion.suggestion);
+                    if !suggestion.valid {
+                        println!("contrôles : {}", suggestion.issues.join(" · "));
+                    }
+                }
+                Ok(0)
+            }
+            TranslateAction::Batch {
+                provider,
+                locale,
+                limit,
+                resume,
+                queue,
+                json,
+            } => {
+                let job = if let Some(id) = resume {
+                    resume_batch(root, &id)?
+                } else {
+                    let provider = provider.ok_or_else(|| {
+                        AppError::Domain(DomainError::InvalidConfig(
+                            "--provider requis pour créer un lot".into(),
+                        ))
+                    })?;
+                    let locale = locale.ok_or_else(|| {
+                        AppError::Domain(DomainError::InvalidConfig(
+                            "--locale requis pour créer un lot".into(),
+                        ))
+                    })?;
+                    let locale = locale.parse::<Locale>()?;
+                    let job = start_batch(root, &provider, locale, limit)?;
+                    if queue {
+                        job
+                    } else {
+                        resume_batch(root, &job.id)?
+                    }
+                };
+                if json {
+                    print_json("translate.batch", &job);
+                } else {
+                    println!(
+                        "job {} : {}/{} traduits, {} échecs, statut {:?}",
+                        job.id,
+                        job.completed(),
+                        job.total(),
+                        job.failed(),
+                        job.status
+                    );
+                    for item in &job.items {
+                        if let Some(error) = &item.error {
+                            println!("  échec {} : {error}", item.key);
+                        }
+                    }
+                }
+                Ok(0)
+            }
+            TranslateAction::Jobs { json } => {
+                let jobs = list_batches(root)?;
+                if json {
+                    print_json("translate.jobs", &jobs);
+                } else {
+                    for job in jobs {
+                        println!(
+                            "{} · {} → {} · {}/{} · {:?}",
+                            job.id,
+                            job.provider_id,
+                            job.target_locale,
+                            job.completed(),
+                            job.total(),
+                            job.status
+                        );
+                    }
                 }
                 Ok(0)
             }

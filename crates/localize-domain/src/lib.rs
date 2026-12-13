@@ -12,6 +12,7 @@ mod index;
 mod inventory;
 mod issue;
 mod locale;
+mod pro;
 mod project;
 mod provider;
 mod translation;
@@ -28,6 +29,10 @@ pub use index::{IndexReport, IndexSummary};
 pub use inventory::{EntryStatus, ExclusionReason, InventoryEntry, InventoryReport};
 pub use issue::{Issue, Severity};
 pub use locale::Locale;
+pub use pro::{
+    CustomQaRule, JobItem, JobItemStatus, JobStatus, MemoryHit, RuleCheck, TranslationJob,
+    TranslationMemoryEntry,
+};
 pub use project::{Project, ProjectId};
 pub use provider::{ProviderConfig, ProviderTest};
 pub use translation::{

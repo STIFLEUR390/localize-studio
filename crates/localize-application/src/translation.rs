@@ -167,7 +167,7 @@ pub(crate) fn translate_batch_with<P: Provider + ?Sized>(
     })
 }
 
-fn complete_and_validate<P: Provider + ?Sized>(
+pub(crate) fn complete_and_validate<P: Provider + ?Sized>(
     provider: &P,
     profile: &ProjectProfile,
     glossary: &[GlossaryTerm],

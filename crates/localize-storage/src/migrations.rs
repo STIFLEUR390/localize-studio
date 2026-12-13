@@ -82,4 +82,17 @@ CREATE TABLE extraction_runs (
 CREATE INDEX extraction_runs_project ON extraction_runs(project_id, id DESC);
 "#,
     ),
+    (
+        4,
+        r#"
+CREATE TABLE translation_jobs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    payload TEXT NOT NULL
+);
+CREATE INDEX translation_jobs_project ON translation_jobs(project_id, updated_at DESC);
+"#,
+    ),
 ];

@@ -7,6 +7,7 @@ use rusqlite::Connection;
 use crate::error::StorageError;
 use crate::extraction::ExtractionRepository;
 use crate::files::FileRepository;
+use crate::jobs::JobRepository;
 use crate::migrations::MIGRATIONS;
 use crate::projects::ProjectRepository;
 use crate::runs::IndexRunRepository;
@@ -60,6 +61,10 @@ impl Database {
 
     pub fn extraction_runs(&self) -> ExtractionRepository<'_> {
         ExtractionRepository::new(&self.conn)
+    }
+
+    pub fn jobs(&self) -> JobRepository<'_> {
+        JobRepository::new(&self.conn)
     }
 
     fn configure(&self) -> Result<(), StorageError> {
