@@ -1,0 +1,34 @@
+# AGENTS.md
+
+Tauri 2 desktop app: React 19 + Vite 8 + Tailwind 4 + shadcn (`base-nova` style) frontend, Rust backend in `src-tauri/`.
+`README.md` is still the Vite template boilerplate — trust `package.json` and `src-tauri/tauri.conf.json` instead.
+
+## Commands
+
+Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not use npm/pnpm and do not regenerate lockfiles.
+
+- `bun run dev` — Vite only on port 3000 (`strictPort`). Runs in a browser but every `invoke` / opener call fails; use for fast UI work.
+- `bun tauri dev` — the real app (Rust + webview).
+- `bun run typecheck` (`tsc --noEmit`), `bun run lint`, `bun run build` (`tsc -b && vite build`), `bun run format` (Prettier).
+- Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
+
+No test runner is configured. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed.
+
+## Non-obvious wiring
+
+- The main window is created `visible: false` and shown from `src-tauri/src/lib.rs` `on_page_load` once the page reports `Finished`. A blank window on launch means that hook didn't run — don't add another `show()` call.
+- External links are handled twice on purpose: `external_navigation_plugin` in `lib.rs` (navigation, internal hosts allowlisted there) and `ExternalLinkGuard` (in-app anchor clicks via `plugin-opener`). Add new protocols/hosts in both places.
+- Frontend → Rust: `greet` in `lib.rs` is the only command, registered in `generate_handler!`. Call it with `trackedInvoke()` from `@/lib/tauri` (emits dev debug events), not raw `invoke`.
+- `DebugPanel` is dev-only (`import.meta.env.DEV`) and listens for the window custom event `ctui:debug` from `src/lib/debug-events.ts`. Rust logging goes to stdout, log dir, and webview (`attachConsole`).
+- New Tauri plugin permissions must be declared in `src-tauri/capabilities/default.json` (window label `main`).
+- Imports use `@/*` → `src/*` (alias in both `vite.config.ts` and `tsconfig.app.json`).
+- `cn` is re-exported from the `cn` package in `src/lib/utils.ts`; don't replace it with clsx/tailwind-merge.
+
+## Conventions and gotchas
+
+- shadcn components live in `src/components/ui/`; add with `bunx shadcn@latest add <name>` — `components.json` drives style/aliases.
+- Prettier: no semicolons, double quotes, width 80, Tailwind class sorting. Run `bun run format` before finishing.
+- The version is duplicated in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`; keep all three in sync.
+- The Rust crate is `tauri-native` / lib `tauri_native_lib`; `main.rs` calls `tauri_native_lib::run()` — renaming means touching both.
+- Release: push a `v*` tag or run the `Release` workflow (`.github/workflows/release.yml`) — builds Windows/macOS/Linux with `tauri-action` and creates a draft GitHub release.
+- `src-tauri/gen/` and `src-tauri/target/` are generated; never edit or commit them.
