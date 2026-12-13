@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import {
   api,
+  type ConfigPatch,
   type ExtractionReport,
   type Issue,
   type ProjectConfig,
@@ -15,6 +16,8 @@ import type { TranslationKey } from "@/lib/i18n"
 import { DashboardPage } from "@/pages/dashboard"
 import { EditorPage } from "@/pages/editor"
 import { ExplorerPage } from "@/pages/explorer"
+import { QaPage } from "@/pages/qa"
+import { SettingsPage } from "@/pages/settings"
 
 const STORAGE_KEY = "localize.project-root"
 
@@ -114,6 +117,34 @@ export default function App() {
     }
   }
 
+  const validate = async () => {
+    if (!root) return
+    setBusy(true)
+    setError(null)
+    try {
+      setIssues(await api.validate(root))
+    } catch (caught) {
+      setError(String(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveConfig = async (patch: ConfigPatch) => {
+    if (!root) return
+    setBusy(true)
+    setError(null)
+    try {
+      setConfig(await api.updateConfig(root, patch))
+      await load(root)
+    } catch (caught) {
+      setError(String(caught))
+      throw caught
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <TooltipProvider>
       <SidebarProvider
@@ -169,6 +200,35 @@ export default function App() {
                 scan={scan}
                 config={config}
                 onChanged={() => load(root)}
+              />
+            ) : null}
+            {page === "qa" ? (
+              <QaPage
+                issues={issues}
+                scan={scan}
+                busy={busy}
+                onValidate={validate}
+              />
+            ) : null}
+            {page === "settings" ? (
+              <SettingsPage
+                key={
+                  config
+                    ? `${config.source_locale}:${config.target_locales.join(",")}:${config.version}`
+                    : "none"
+                }
+                root={root}
+                config={config}
+                busy={busy}
+                onSave={saveConfig}
+                onReinit={() =>
+                  initialise(
+                    root,
+                    config?.source_locale ?? "en",
+                    config?.target_locales ?? ["fr"],
+                    true
+                  )
+                }
               />
             ) : null}
           </main>
