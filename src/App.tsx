@@ -8,10 +8,12 @@ import {
   api,
   type ExtractionReport,
   type Issue,
+  type ProjectConfig,
   type StatusView,
 } from "@/lib/api"
 import type { TranslationKey } from "@/lib/i18n"
 import { DashboardPage } from "@/pages/dashboard"
+import { EditorPage } from "@/pages/editor"
 import { ExplorerPage } from "@/pages/explorer"
 
 const STORAGE_KEY = "localize.project-root"
@@ -30,6 +32,7 @@ export default function App() {
   )
   const [page, setPage] = useState<Page>("dashboard")
   const [status, setStatus] = useState<StatusView | null>(null)
+  const [config, setConfig] = useState<ProjectConfig | null>(null)
   const [scan, setScan] = useState<ExtractionReport | null>(null)
   const [issues, setIssues] = useState<Issue[]>([])
   const [busy, setBusy] = useState(false)
@@ -38,6 +41,7 @@ export default function App() {
   const load = useCallback(async (target: string) => {
     if (!target) {
       setStatus(null)
+      setConfig(null)
       setScan(null)
       setIssues([])
       return
@@ -47,11 +51,13 @@ export default function App() {
     try {
       const nextStatus = await api.status(target)
       setStatus(nextStatus)
+      setConfig(await api.config(target))
       const report = await api.scan(target)
       setScan(report)
       setIssues(report ? await api.validate(target) : [])
     } catch (caught) {
       setStatus(null)
+      setConfig(null)
       setScan(null)
       setIssues([])
       setError(String(caught))
@@ -155,6 +161,14 @@ export default function App() {
                 scan={scan}
                 busy={busy}
                 onRefresh={() => void load(root)}
+              />
+            ) : null}
+            {page === "editor" ? (
+              <EditorPage
+                root={root}
+                scan={scan}
+                config={config}
+                onChanged={() => load(root)}
               />
             ) : null}
           </main>
