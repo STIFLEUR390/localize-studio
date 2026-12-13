@@ -3,9 +3,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    explain_ignore, init_project, open_project, project_status, run_index, scan_report,
-    update_config, validate_project, AppError, ConfigPatch, InitOptions, RunIndexOptions,
-    StatusView,
+    apply_change, explain_ignore, init_project, open_project, preview_change, project_status,
+    rollback_change, run_index, scan_report, update_config, validate_project, AppError,
+    ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
 use localize_resources::ResourceDocument;
@@ -15,6 +15,8 @@ use localize_resources::ResourceDocument;
 const EXIT_RUNTIME: u8 = 1;
 const EXIT_CONFIG: u8 = 2;
 const EXIT_ISSUES: u8 = 3;
+/// Version du contrat JSON destiné aux agents.
+const SCHEMA_VERSION: u32 = 1;
 
 #[derive(Parser)]
 #[command(
@@ -82,6 +84,18 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Prépare ou applique un changement de ressource avec diff et hash.
+    Plan {
+        #[command(subcommand)]
+        action: PlanAction,
+    },
+    /// Restaure une sauvegarde créée par `plan apply`.
+    Rollback {
+        backup: String,
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
     /// Importe (via index), exporte ou édite un fichier de ressources JSON.
     Resources {
         #[command(subcommand)]
@@ -113,6 +127,28 @@ enum ResourcesAction {
 }
 
 #[derive(Subcommand)]
+enum PlanAction {
+    /// Construit le plan et affiche le diff, sans écrire.
+    Preview {
+        file: PathBuf,
+        key: String,
+        value: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Applique si le hash attendu correspond au fichier courant.
+    Apply {
+        file: PathBuf,
+        key: String,
+        value: String,
+        #[arg(long)]
+        hash: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum ConfigAction {
     /// Modifie une clé : source-locale, target-locales, forced-includes,
     /// excludes, max-file-size.
@@ -121,12 +157,36 @@ enum ConfigAction {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let json = std::env::args().any(|argument| argument == "--json");
+    let command = command_name(&cli.command);
     match run(cli) {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
-            eprintln!("erreur : {error}");
+            if json {
+                print_error(command, &error);
+            } else {
+                eprintln!("erreur : {error}");
+            }
             ExitCode::from(exit_code(&error))
         }
+    }
+}
+
+fn command_name(command: &Command) -> &'static str {
+    match command {
+        Command::Init { .. } => "init",
+        Command::Config { .. } => "config",
+        Command::Index { .. } => "index",
+        Command::Status { .. } => "status",
+        Command::ExplainIgnore { .. } => "explain-ignore",
+        Command::Scan { .. } => "scan",
+        Command::Validate { .. } => "validate",
+        Command::Plan { action } => match action {
+            PlanAction::Preview { .. } => "plan.preview",
+            PlanAction::Apply { .. } => "plan.apply",
+        },
+        Command::Rollback { .. } => "rollback",
+        Command::Resources { .. } => "resources",
     }
 }
 
@@ -180,7 +240,7 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                 None => open_project(root)?,
             };
             if json {
-                print_json(&context.config);
+                print_json("config", &context.config);
             } else {
                 println!("source_locale : {}", context.config.source_locale);
                 println!("target_locales : {}", join_locales(&context.config));
@@ -196,7 +256,7 @@ fn run(cli: Cli) -> Result<u8, AppError> {
         Command::Index { full, paths, json } => {
             let report = run_index(root, RunIndexOptions { full, scope: paths })?;
             if json {
-                print_json(&report);
+                print_json("index", &report);
                 return Ok(0);
             }
             println!(
@@ -227,7 +287,7 @@ fn run(cli: Cli) -> Result<u8, AppError> {
         Command::Status { json } => {
             let status = project_status(root)?;
             if json {
-                print_json(&status);
+                print_json("status", &status);
                 return Ok(0);
             }
             println!("projet : {}", status.project.root_path.display());
@@ -253,7 +313,7 @@ fn run(cli: Cli) -> Result<u8, AppError> {
         Command::ExplainIgnore { path, json } => {
             let entry = explain_ignore(root, &path)?;
             if json {
-                print_json(&entry);
+                print_json("explain-ignore", &entry);
                 return Ok(0);
             }
             if entry.is_included() {
@@ -271,7 +331,7 @@ fn run(cli: Cli) -> Result<u8, AppError> {
         Command::Scan { json } => {
             let report = scan_report(root)?;
             if json {
-                print_json(&report);
+                print_json("scan", &report);
                 return Ok(0);
             }
             print_coverage(&report);
@@ -280,11 +340,59 @@ fn run(cli: Cli) -> Result<u8, AppError> {
         Command::Validate { json } => {
             let issues = validate_project(root)?;
             if json {
-                print_json(&issues);
+                print_json("validate", &issues);
             } else {
                 print_issues(&issues);
             }
             Ok(if issues.is_empty() { 0 } else { EXIT_ISSUES })
+        }
+        Command::Plan { action } => match action {
+            PlanAction::Preview {
+                file,
+                key,
+                value,
+                json,
+            } => {
+                let plan = preview_change(root, &file, &key, &value)?;
+                if json {
+                    print_json("plan.preview", &plan);
+                } else {
+                    println!("{}", plan.diff);
+                    println!("hash attendu : {}", plan.precondition_hash);
+                }
+                Ok(0)
+            }
+            PlanAction::Apply {
+                file,
+                key,
+                value,
+                hash,
+                json,
+            } => {
+                let result = apply_change(root, &file, &key, &value, &hash)?;
+                if json {
+                    print_json("plan.apply", &result);
+                } else {
+                    println!("appliqué : {}", file.display());
+                    println!("sauvegarde : {}", result.backup_path);
+                }
+                Ok(0)
+            }
+        },
+        Command::Rollback { backup, file, json } => {
+            rollback_change(root, &backup, &file)?;
+            if json {
+                print_json(
+                    "rollback",
+                    &serde_json::json!({
+                        "restored": true,
+                        "file": file.to_string_lossy(),
+                    }),
+                );
+            } else {
+                println!("restauré : {}", file.display());
+            }
+            Ok(0)
         }
         Command::Resources { action } => handle_resources(root, action).map(|()| 0),
     }
@@ -462,9 +570,43 @@ fn print_last_run(status: &StatusView) {
     }
 }
 
-fn print_json<T: serde::Serialize>(value: &T) {
-    let rendered = serde_json::to_string_pretty(value).expect("sortie JSON sérialisable");
+/// Enveloppe stable pour les agents : `schema_version`, commande, succès, données.
+fn print_json<T: serde::Serialize>(command: &str, data: &T) {
+    let envelope = serde_json::json!({
+        "schema_version": SCHEMA_VERSION,
+        "command": command,
+        "ok": true,
+        "data": data,
+    });
+    let rendered = serde_json::to_string_pretty(&envelope).expect("sortie JSON sérialisable");
     println!("{rendered}");
+}
+
+fn print_error(command: &str, error: &AppError) {
+    let envelope = serde_json::json!({
+        "schema_version": SCHEMA_VERSION,
+        "command": command,
+        "ok": false,
+        "error": {
+            "code": error_code(error),
+            "message": error.to_string(),
+        },
+    });
+    let rendered = serde_json::to_string_pretty(&envelope).expect("sortie JSON sérialisable");
+    println!("{rendered}");
+}
+
+fn error_code(error: &AppError) -> &'static str {
+    match error {
+        AppError::ConfigMissing(_)
+        | AppError::ConfigExists(_)
+        | AppError::RootMissing(_)
+        | AppError::InvalidScope(_)
+        | AppError::Domain(_) => "invalid_config",
+        AppError::NoExtraction => "no_analysis",
+        AppError::Writer(_) => "write_refused",
+        _ => "runtime",
+    }
 }
 
 fn join_locales(config: &ProjectConfig) -> String {

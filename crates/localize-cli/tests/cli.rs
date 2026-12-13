@@ -38,8 +38,11 @@ fn init_index_status_and_incremental_flow() {
     let status = localize(dir.path(), &["status", "--json"]);
     assert!(status.status.success());
     let value: serde_json::Value = serde_json::from_slice(&status.stdout).unwrap();
-    assert!(value["file_count"].as_u64().unwrap() >= 2);
-    assert!(value["last_run"].is_object());
+    assert_eq!(value["schema_version"], 1);
+    assert_eq!(value["command"], "status");
+    assert_eq!(value["ok"], true);
+    assert!(value["data"]["file_count"].as_u64().unwrap() >= 2);
+    assert!(value["data"]["last_run"].is_object());
 
     let explained = localize(dir.path(), &["explain-ignore", "debug.log"]);
     assert!(explained.status.success());
@@ -65,7 +68,8 @@ fn config_set_persists_and_prints_json() {
     );
     assert!(output.status.success());
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(value["target_locales"].as_array().unwrap().len(), 2);
+    assert_eq!(value["schema_version"], 1);
+    assert_eq!(value["data"]["target_locales"].as_array().unwrap().len(), 2);
     assert!(dir.path().join(".localize/config.json").is_file());
 }
 
@@ -95,7 +99,8 @@ fn validate_reports_key_issues_with_exit_code_three() {
     let output = localize(dir.path(), &["validate", "--json"]);
     assert_eq!(output.status.code(), Some(3));
     let issues: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert!(issues
+    assert_eq!(issues["command"], "validate");
+    assert!(issues["data"]
         .as_array()
         .unwrap()
         .iter()
@@ -123,9 +128,10 @@ fn scan_reports_coverage_after_index() {
     let scan = localize(dir.path(), &["scan", "--json"]);
     assert!(scan.status.success());
     let value: serde_json::Value = serde_json::from_slice(&scan.stdout).unwrap();
-    assert_eq!(value["coverage"]["resource_keys"], 1);
-    assert_eq!(value["coverage"]["resolved_usages"], 1);
-    assert!(value["coverage"]["hardcoded"].as_u64().unwrap() >= 1);
+    assert_eq!(value["schema_version"], 1);
+    assert_eq!(value["data"]["coverage"]["resource_keys"], 1);
+    assert_eq!(value["data"]["coverage"]["resolved_usages"], 1);
+    assert!(value["data"]["coverage"]["hardcoded"].as_u64().unwrap() >= 1);
 
     let human = localize(dir.path(), &["scan"]);
     assert!(human.status.success());
