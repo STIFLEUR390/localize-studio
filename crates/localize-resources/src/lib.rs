@@ -141,10 +141,8 @@ fn flatten(value: &Value, prefix: &mut Vec<String>, out: &mut Vec<(String, Strin
                 prefix.pop();
             }
         }
-        Value::String(text) => {
-            if !prefix.is_empty() {
-                out.push((prefix.join("."), text.clone()));
-            }
+        Value::String(text) if !prefix.is_empty() => {
+            out.push((prefix.join("."), text.clone()));
         }
         _ => {}
     }
@@ -189,13 +187,14 @@ pub fn write_atomic_bytes(
             });
         }
     }
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).map_err(|source| ResourceError::Io {
-                path: parent.to_path_buf(),
-                source,
-            })?;
-        }
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|source| ResourceError::Io {
+            path: parent.to_path_buf(),
+            source,
+        })?;
     }
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, bytes).map_err(|source| ResourceError::Io {
