@@ -412,6 +412,7 @@ dependencies = [
  "localize-extractors",
  "localize-graph",
  "localize-indexer",
+ "localize-qa",
  "localize-resources",
  "localize-storage",
  "serde",
@@ -473,6 +474,13 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "localize-qa"
+version = "0.1.0"
+dependencies = [
+ "localize-domain",
 ]
 
 [[package]]

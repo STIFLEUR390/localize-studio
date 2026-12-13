@@ -70,6 +70,39 @@ fn config_set_persists_and_prints_json() {
 }
 
 #[test]
+fn validate_reports_key_issues_with_exit_code_three() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(localize(dir.path(), &["init"]).status.success());
+    fs::create_dir_all(dir.path().join("locales")).unwrap();
+    fs::create_dir_all(dir.path().join("src")).unwrap();
+    fs::write(
+        dir.path().join("locales/en.json"),
+        "{\"home\":{\"title\":\"Home\"},\"bad..key\":\"Bad\"}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("locales/fr.json"),
+        "{\"home\":{\"title\":\"Accueil\"}}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("src/app.ts"),
+        "const a = t('home.title');\n",
+    )
+    .unwrap();
+    assert!(localize(dir.path(), &["index"]).status.success());
+
+    let output = localize(dir.path(), &["validate", "--json"]);
+    assert_eq!(output.status.code(), Some(3));
+    let issues: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(issues
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|issue| issue["rule_id"] == "invalid-key"));
+}
+
+#[test]
 fn scan_reports_coverage_after_index() {
     let dir = tempfile::tempdir().unwrap();
     assert!(localize(dir.path(), &["init"]).status.success());

@@ -8,6 +8,7 @@ mod error;
 mod extraction;
 mod indexing;
 mod project;
+mod qa;
 mod time;
 
 pub use config_store::config_fingerprint;
@@ -18,3 +19,4 @@ pub use project::{
     init_project, open_project, project_id_for_root, update_config, ConfigPatch, InitOptions,
     ProjectContext,
 };
+pub use qa::validate_project;

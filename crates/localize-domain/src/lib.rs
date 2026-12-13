@@ -9,6 +9,7 @@ mod extraction;
 mod file;
 mod index;
 mod inventory;
+mod issue;
 mod locale;
 mod project;
 
@@ -21,5 +22,6 @@ pub use extraction::{
 pub use file::{FileKind, FileLanguage, FileRecord};
 pub use index::{IndexReport, IndexSummary};
 pub use inventory::{EntryStatus, ExclusionReason, InventoryEntry, InventoryReport};
+pub use issue::{Issue, Severity};
 pub use locale::Locale;
 pub use project::{Project, ProjectId};

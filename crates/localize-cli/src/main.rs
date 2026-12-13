@@ -4,14 +4,17 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use localize_application::{
     explain_ignore, init_project, open_project, project_status, run_index, scan_report,
-    update_config, AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+    update_config, validate_project, AppError, ConfigPatch, InitOptions, RunIndexOptions,
+    StatusView,
 };
-use localize_domain::{DomainError, Locale, ProjectConfig};
+use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
 use localize_resources::ResourceDocument;
 
-/// Sorties stables : 0 succès, 1 erreur d'exécution, 2 configuration invalide.
+/// Sorties stables : 0 succès, 1 erreur d'exécution, 2 configuration invalide,
+/// 3 problèmes détectés (QA).
 const EXIT_RUNTIME: u8 = 1;
 const EXIT_CONFIG: u8 = 2;
+const EXIT_ISSUES: u8 = 3;
 
 #[derive(Parser)]
 #[command(
@@ -74,6 +77,11 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Lance la QA déterministe sur la dernière analyse.
+    Validate {
+        #[arg(long)]
+        json: bool,
+    },
     /// Importe (via index), exporte ou édite un fichier de ressources JSON.
     Resources {
         #[command(subcommand)]
@@ -114,7 +122,7 @@ enum ConfigAction {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match run(cli) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("erreur : {error}");
             ExitCode::from(exit_code(&error))
@@ -133,7 +141,7 @@ fn exit_code(error: &AppError) -> u8 {
     }
 }
 
-fn run(cli: Cli) -> Result<(), AppError> {
+fn run(cli: Cli) -> Result<u8, AppError> {
     let root = &cli.root;
     match cli.command {
         Command::Init {
@@ -162,7 +170,7 @@ fn run(cli: Cli) -> Result<(), AppError> {
                 join_locales(&context.config)
             );
             println!("configuration : .localize/config.json");
-            Ok(())
+            Ok(0)
         }
         Command::Config { json, action } => {
             let context = match action {
@@ -183,13 +191,13 @@ fn run(cli: Cli) -> Result<(), AppError> {
                 println!("excludes : {}", context.config.excludes.join(", "));
                 println!("max_file_size : {}", context.config.max_file_size);
             }
-            Ok(())
+            Ok(0)
         }
         Command::Index { full, paths, json } => {
             let report = run_index(root, RunIndexOptions { full, scope: paths })?;
             if json {
                 print_json(&report);
-                return Ok(());
+                return Ok(0);
             }
             println!(
                 "Indexation {} en {} ms",
@@ -214,13 +222,13 @@ fn run(cli: Cli) -> Result<(), AppError> {
                     .unwrap_or_else(|| "raison inconnue".into());
                 println!("  ignoré  {} — {reason}", entry.path);
             }
-            Ok(())
+            Ok(0)
         }
         Command::Status { json } => {
             let status = project_status(root)?;
             if json {
                 print_json(&status);
-                return Ok(());
+                return Ok(0);
             }
             println!("projet : {}", status.project.root_path.display());
             println!("id : {}", status.project.id);
@@ -240,13 +248,13 @@ fn run(cli: Cli) -> Result<(), AppError> {
                 status.graph_nodes, status.graph_edges
             );
             print_last_run(&status);
-            Ok(())
+            Ok(0)
         }
         Command::ExplainIgnore { path, json } => {
             let entry = explain_ignore(root, &path)?;
             if json {
                 print_json(&entry);
-                return Ok(());
+                return Ok(0);
             }
             if entry.is_included() {
                 println!("{} : inclus", entry.path);
@@ -258,18 +266,56 @@ fn run(cli: Cli) -> Result<(), AppError> {
                     .unwrap_or_else(|| "raison inconnue".into());
                 println!("{} : ignoré — {reason}", entry.path);
             }
-            Ok(())
+            Ok(0)
         }
         Command::Scan { json } => {
             let report = scan_report(root)?;
             if json {
                 print_json(&report);
-                return Ok(());
+                return Ok(0);
             }
             print_coverage(&report);
-            Ok(())
+            Ok(0)
         }
-        Command::Resources { action } => handle_resources(root, action),
+        Command::Validate { json } => {
+            let issues = validate_project(root)?;
+            if json {
+                print_json(&issues);
+            } else {
+                print_issues(&issues);
+            }
+            Ok(if issues.is_empty() { 0 } else { EXIT_ISSUES })
+        }
+        Command::Resources { action } => handle_resources(root, action).map(|()| 0),
+    }
+}
+
+fn print_issues(issues: &[Issue]) {
+    let errors = issues
+        .iter()
+        .filter(|issue| issue.severity == Severity::Error)
+        .count();
+    let warnings = issues
+        .iter()
+        .filter(|issue| issue.severity == Severity::Warning)
+        .count();
+    let infos = issues.len() - errors - warnings;
+    println!("validation : {errors} erreurs, {warnings} avertissements, {infos} infos");
+    for issue in issues.iter().take(50) {
+        let location = match (&issue.file, issue.line) {
+            (Some(file), Some(line)) => format!("{file}:{line}"),
+            (Some(file), None) => file.clone(),
+            _ => "-".to_string(),
+        };
+        println!(
+            "  {:<13} {:<20} {} — {location}",
+            issue.severity.as_str(),
+            issue.rule_id,
+            issue.message
+        );
+    }
+    if issues.len() > 50 {
+        println!("  … et {} autres problèmes", issues.len() - 50);
     }
 }
 
