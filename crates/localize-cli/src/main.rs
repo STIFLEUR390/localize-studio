@@ -3,12 +3,12 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    add_qa_rule, apply_change, approve_memory, explain_ignore, init_project, list_batches, memory,
-    open_project, preview_change, project_report, project_status, qa_rules, remove_qa_rule,
-    resolve_project_file, resume_batch, rollback_change, run_index, scan_report, search_memory,
-    start_batch, translate_string, update_config, validate_project, workspace_add,
-    workspace_projects, workspace_remove, workspace_report, AppError, ConfigPatch, InitOptions,
-    RunIndexOptions, StatusView,
+    add_qa_rule, apply_change, approve_memory, explain_ignore, export_share, import_share,
+    init_project, list_batches, memory, open_project, preview_change, project_report,
+    project_status, qa_rules, remove_qa_rule, resolve_project_file, resume_batch, rollback_change,
+    run_index, scan_report, search_memory, start_batch, translate_string, update_config,
+    validate_project, workspace_add, workspace_projects, workspace_remove, workspace_report,
+    AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
 use localize_resources::ResourceDocument;
@@ -92,6 +92,11 @@ enum Command {
         #[command(subcommand)]
         action: PlanAction,
     },
+    /// Exporte ou importe un bundle glossaire + mémoire (action explicite).
+    Share {
+        #[command(subcommand)]
+        action: ShareAction,
+    },
     /// Gère le registre multi-projets.
     Projects {
         #[command(subcommand)]
@@ -161,6 +166,20 @@ enum ResourcesAction {
     },
     /// Vérifie qu'un fichier de ressources est lisible.
     Validate { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum ShareAction {
+    Export {
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    Import {
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -333,6 +352,10 @@ fn command_name(command: &Command) -> &'static str {
             TranslateAction::String { .. } => "translate.string",
             TranslateAction::Batch { .. } => "translate.batch",
             TranslateAction::Jobs { .. } => "translate.jobs",
+        },
+        Command::Share { action } => match action {
+            ShareAction::Export { .. } => "share.export",
+            ShareAction::Import { .. } => "share.import",
         },
         Command::Projects { action } => match action {
             ProjectsAction::List { .. } => "projects.list",
@@ -541,6 +564,33 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                 } else {
                     println!("appliqué : {}", file.display());
                     println!("sauvegarde : {}", result.backup_path);
+                }
+                Ok(0)
+            }
+        },
+        Command::Share { action } => match action {
+            ShareAction::Export { file, json } => {
+                let bundle = export_share(root, &file)?;
+                if json {
+                    print_json("share.export", &bundle);
+                } else {
+                    println!(
+                        "exporté : {} termes, {} traductions",
+                        bundle.glossary.len(),
+                        bundle.memory.len()
+                    );
+                }
+                Ok(0)
+            }
+            ShareAction::Import { file, json } => {
+                let stats = import_share(root, &file)?;
+                if json {
+                    print_json("share.import", &stats);
+                } else {
+                    println!(
+                        "importé : {} termes, {} traductions",
+                        stats.glossary, stats.memory
+                    );
                 }
                 Ok(0)
             }

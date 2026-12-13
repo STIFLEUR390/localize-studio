@@ -280,3 +280,40 @@ fn report_and_ci_emit_versioned_json() {
     assert_eq!(value["data"]["resource_keys"], 2);
     assert_eq!(value["data"]["errors"], 0);
 }
+
+#[test]
+fn share_moves_memory_between_projects_explicitly() {
+    let source = tempfile::tempdir().unwrap();
+    let target = tempfile::tempdir().unwrap();
+    assert!(localize(source.path(), &["init"]).status.success());
+    assert!(localize(target.path(), &["init"]).status.success());
+    assert!(localize(
+        source.path(),
+        &["memory", "add", "Home", "Accueil", "--locale", "fr"],
+    )
+    .status
+    .success());
+
+    let bundle = source.path().join("share.json");
+    let exported = localize(
+        source.path(),
+        &["share", "export", bundle.to_str().unwrap(), "--json"],
+    );
+    assert!(exported.status.success());
+
+    let imported = localize(
+        target.path(),
+        &["share", "import", bundle.to_str().unwrap(), "--json"],
+    );
+    assert!(imported.status.success());
+    assert_eq!(envelope_value(&imported)["data"]["memory"], 1);
+
+    let found = localize(
+        target.path(),
+        &["memory", "search", "Home", "--locale", "fr", "--json"],
+    );
+    assert_eq!(
+        envelope_value(&found)["data"]["entry"]["target_text"],
+        "Accueil"
+    );
+}
