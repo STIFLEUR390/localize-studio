@@ -44,6 +44,14 @@ Serveur `@hypothesi/tauri-mcp-server` (binaire `mcp-server-tauri`, installé glo
 - Sécurité : WebSocket non authentifié, donc jamais en release ni exposé hors de `127.0.0.1` ; les captures vont dans `/tmp`, pas dans le dépôt.
 - Réutiliser cet outil pour vérifier un écran ou un parcours réel plutôt que `bun run dev` (qui n'a ni Rust ni IPC).
 
+## MCP Localize Studio
+
+- Serveur stdio : `crates/localize-mcp`, binaire `localize-mcp` (`cargo build -p localize-mcp`). Il expose les cas d'usage de `localize-application`, sans logique dupliquée.
+- Outils lecture/validation : `project_status`, `index_project`, `scan_project`, `find_untranslated_strings`, `get_translation_context`, `validate_project`, `suggest_translation_destination`.
+- Écriture : `preview_change_plan` puis `apply_change_plan` avec `hash` **et** `confirm=true`. Ne jamais contourner l'aperçu ni écrire directement.
+- Aucun réseau, aucun provider IA, aucun shell ; mêmes règles de confinement que le CLI.
+- Documentation et configuration client : `docs/18-MCP.md`.
+
 ## Livraison (git)
 
 - Commits sur la branche principale (`main`), **un commit par tâche/sous-tâche Kaneo** terminée, puis `git push origin main`.

@@ -2235,6 +2235,7 @@ dependencies = [
  "localize-storage",
  "localize-translation",
  "localize-writer",
+ "regex",
  "serde",
  "serde_json",
  "sha2 0.10.9",

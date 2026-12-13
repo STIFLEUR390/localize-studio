@@ -130,3 +130,8 @@ Pour un dépôt consommateur, ajouter une étape :
 ```
 
 Les rapports multi-projets se lisent avec `localize report --workspace --json` (registre local `projects.json`, aucun envoi réseau). Les bundles de partage glossaire/mémoire sont explicites : `localize share export` / `share import`, version de schéma vérifiée.
+
+
+## 10. MCP
+
+Le serveur MCP stdio expose les mêmes cas d'usage avec lecture/validation d'abord et écriture via plan/approbation : [`18-MCP.md`](18-MCP.md).

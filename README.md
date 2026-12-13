@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 7 livrée.** Workflows batch persistants et reprenables, mémoire de traduction approuvée (exacte + similaire), règles QA personnalisées, registre multi-projets et rapports, commande `ci` (code 3 si problèmes), workflow GitHub Actions, partage explicite glossaire/mémoire. Les commandes et le contrat JSON sont dans [`docs/10-CLI-ET-AGENT-SKILL.md`](docs/10-CLI-ET-AGENT-SKILL.md).
+**Phases 0–8 livrées.** Le moteur, le CLI, le Desktop, les providers IA, les workflows pro et le serveur MCP stdio sont en place. Le MCP expose lecture/validation et écriture uniquement via `preview_change_plan` + `apply_change_plan` (hash et confirmation). Voir [`docs/18-MCP.md`](docs/18-MCP.md).
 
-Prochaine étape : phase 8 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — adaptateur MCP, outils de lecture/validation, écriture via plan/approbation.
+Prochaines étapes : packaging et signature de release, extension des formats en écriture (YAML/PO/PHP), durcissement continu et retours utilisateurs.
 
 ## Le problème visé
 
