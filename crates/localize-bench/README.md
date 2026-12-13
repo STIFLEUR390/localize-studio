@@ -36,3 +36,18 @@ Mesure indicative (5 000 fichiers, 20 recherches, machine Fedora) :
 
 Lecture : la construction SQLite est linéaire mais coûteuse en requêtes par nœud ; les voisins d'un projet à 5 000 fichiers sont une lecture volontairement large (le vrai usage filtre et pagine), tandis que petgraph gagne en mémoire mais doit être reconstruit à chaque démarrage. FTS5 reste très rapide pour la recherche de chemins. Décision : conserver SQLite + arêtes + FTS5 au MVP ; optimiser les insertions par lot si un dépôt dépasse ~10 000 fichiers ; ne pas ajouter de base graphe externe sans requête mesurée qui l'exige.
 
+## Walker `.gitignore` / `.localizeignore`
+
+Arborescence générée : 5 000 sources, 100 logs, un fichier vendor ignoré mais forcé, un répertoire `generated/` ignoré et un lien symbolique bouclé vers la racine.
+
+| Mesure | Valeur |
+|---|---:|
+| Fichiers inclus | 5 005 |
+| Chemins ignorés avec raison | 101 |
+| Inclusions forcées | 1 |
+| Durée | 125 ms |
+| Débit | ~40 000 fichiers/s |
+
+Vérifié : le symlink n'est pas suivi (pas de boucle), `vendor/` n'est parcouru que pour l'inclusion forcée, et chaque exclusion porte sa raison.
+
+

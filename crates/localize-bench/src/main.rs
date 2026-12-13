@@ -9,6 +9,7 @@
 
 mod graph_bench;
 mod tree_sitter_bench;
+mod walker_bench;
 
 use std::path::PathBuf;
 
@@ -24,6 +25,7 @@ fn main() {
     let result = match command.as_str() {
         "tree-sitter" => tree_sitter_bench::run(&fixtures, 20),
         "graph" => graph_bench::run(),
+        "walker" => walker_bench::run(),
         other => {
             eprintln!("commande inconnue : {other}");
             eprintln!("commandes : tree-sitter, graph, walker");
