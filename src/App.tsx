@@ -201,7 +201,7 @@ export default function App() {
                 root={root}
                 scan={scan}
                 config={config}
-                onChanged={() => load(root)}
+                onChanged={() => runIndex(false)}
               />
             ) : null}
             {page === "translation" ? (
@@ -210,6 +210,7 @@ export default function App() {
                 root={root}
                 scan={scan}
                 config={config}
+                onChanged={() => runIndex(false)}
               />
             ) : null}
             {page === "qa" ? (

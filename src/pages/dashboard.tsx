@@ -14,11 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { useI18n } from "@/lib/i18n"
-import type {
-  ExtractionReport,
-  Issue,
-  StatusView,
-} from "@/lib/api"
+import type { ExtractionReport, Issue, StatusView } from "@/lib/api"
 
 function splitList(value: string) {
   return value
@@ -63,7 +59,7 @@ export function DashboardPage({
   const [full, setFull] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
-  if (!root) {
+  if (!root || !status) {
     return (
       <Card>
         <CardHeader>
@@ -95,9 +91,7 @@ export function DashboardPage({
           <Separator />
           <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
             <div className="space-y-2">
-              <Label htmlFor="source-locale">
-                {t("project.sourceLocale")}
-              </Label>
+              <Label htmlFor="source-locale">{t("project.sourceLocale")}</Label>
               <Input
                 id="source-locale"
                 value={source}
@@ -125,31 +119,7 @@ export function DashboardPage({
               {t("common.initialise")}
             </Button>
           </div>
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (!status) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("common.error")}</CardTitle>
-          <CardDescription>
-            {error ?? t("error.projectMissing")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
-          <Button
-            disabled={busy}
-            onClick={() => onInitProject(root, "en", ["fr"])}
-          >
-            {t("common.initialise")}
-          </Button>
-          <span className="text-sm text-muted-foreground">{root}</span>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </CardContent>
       </Card>
     )
@@ -220,9 +190,7 @@ export function DashboardPage({
             <CardDescription>
               {t("dashboard.lastRun")} :{" "}
               {formatDate(status.last_run?.finished_at)}
-              {status.last_run
-                ? ` · ${status.last_run.duration_ms} ms`
-                : ""}
+              {status.last_run ? ` · ${status.last_run.duration_ms} ms` : ""}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -246,14 +214,10 @@ export function DashboardPage({
                 {busy ? t("common.indexing") : t("common.indexNow")}
               </Button>
               {message ? (
-                <span className="text-sm text-muted-foreground">
-                  {message}
-                </span>
+                <span className="text-sm text-muted-foreground">{message}</span>
               ) : null}
             </div>
-            {error ? (
-              <p className="text-sm text-destructive">{error}</p>
-            ) : null}
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </CardContent>
         </Card>
       </div>

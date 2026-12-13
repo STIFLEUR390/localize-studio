@@ -3,6 +3,7 @@ use tauri_plugin_log::{Target, TargetKind};
 use tauri_plugin_opener::OpenerExt;
 
 mod commands;
+mod git;
 
 fn external_navigation_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::<R>::new("external-navigation")
@@ -69,6 +70,8 @@ pub fn run() {
             commands::localize_preview,
             commands::localize_apply,
             commands::localize_rollback,
+            commands::localize_codemod_preview,
+            commands::localize_codemod_apply,
             commands::localize_profile,
             commands::localize_profile_refresh,
             commands::localize_profile_save,

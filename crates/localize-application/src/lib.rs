@@ -4,6 +4,7 @@
 //! elle ne contient ni SQL ni code d'interface.
 
 mod batch;
+mod codemod;
 mod config_store;
 mod context;
 mod error;
@@ -21,6 +22,7 @@ mod workspace;
 mod writer;
 
 pub use batch::{list_batches, resume_batch, start_batch};
+pub use codemod::{apply_codemod, preview_codemod, CodemodApplied, CodemodPlan};
 pub use config_store::config_fingerprint;
 pub use context::{
     add_glossary_term, glossary, load_project_profile, refresh_project_profile,

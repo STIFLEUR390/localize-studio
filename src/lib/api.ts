@@ -153,6 +153,28 @@ export type ChangePlan = {
   created_at: number
 }
 
+export type CodemodEdit = {
+  file: string
+  precondition_hash: string
+  new_content: string
+  diff: string
+}
+
+export type CodemodPlan = {
+  schema_version: number
+  created_at: number
+  key: string
+  source_text: string
+  target_value: string
+  edits: CodemodEdit[]
+}
+
+export type CodemodApplied = {
+  backups: string[]
+  branch: string | null
+  commit: string | null
+}
+
 export type ApplyResult = {
   backup_path: string
   file_hash: string
@@ -252,7 +274,12 @@ export const api = {
   config: (root: string) =>
     trackedInvoke<ProjectConfig>("localize_config", { root }),
   init: (root: string, source: string, targets: string[], force = false) =>
-    trackedInvoke<StatusView>("localize_init", { root, source, targets, force }),
+    trackedInvoke<StatusView>("localize_init", {
+      root,
+      source,
+      targets,
+      force,
+    }),
   updateConfig: (root: string, patch: ConfigPatch) =>
     trackedInvoke<ProjectConfig>("localize_update_config", { root, patch }),
   index: (root: string, full: boolean) =>
@@ -277,6 +304,22 @@ export const api = {
       value,
       hash,
     }),
+  codemodPreview: (
+    root: string,
+    file: string,
+    text: string,
+    key: string,
+    value: string
+  ) =>
+    trackedInvoke<CodemodPlan>("localize_codemod_preview", {
+      root,
+      file,
+      text,
+      key,
+      value,
+    }),
+  codemodApply: (root: string, plan: CodemodPlan) =>
+    trackedInvoke<CodemodApplied>("localize_codemod_apply", { root, plan }),
   rollback: (root: string, backup: string, file: string) =>
     trackedInvoke<void>("localize_rollback", { root, backup, file }),
   profile: (root: string) =>
@@ -348,12 +391,7 @@ export const api = {
       target,
       limit,
     }),
-  destination: (
-    root: string,
-    target: string,
-    text: string,
-    key?: string
-  ) =>
+  destination: (root: string, target: string, text: string, key?: string) =>
     trackedInvoke<DestinationSuggestion>("localize_destination", {
       root,
       target,

@@ -283,6 +283,14 @@ const label = t(`user.${id}`);
     }
 
     #[test]
+    fn keeps_i18n_calls_after_an_apostrophe_in_template_text() {
+        let source = "<template>\n  <label>\n    <span />\n    Ajouter l'indicatif +237\n  </label>\n  <p>{{ $t('form.prefix') }}</p>\n</template>\n";
+        let output = super::extract("app/form.vue", source);
+        assert_eq!(output.usages.len(), 1);
+        assert_eq!(output.usages[0].key, "form.prefix");
+    }
+
+    #[test]
     fn detects_template_text_and_translatable_attributes() {
         let source = r#"<template>
   <!-- ignore ceci -->

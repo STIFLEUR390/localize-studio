@@ -22,6 +22,7 @@ import { useI18n } from "@/lib/i18n"
 import {
   api,
   type BatchResult,
+  type CodemodPlan,
   type DestinationSuggestion,
   type ExtractionReport,
   type GlossaryTerm,
@@ -49,17 +50,20 @@ export function TranslationPage({
   root,
   scan,
   config,
+  onChanged,
 }: {
   root: string
   scan: ExtractionReport | null
   config: ProjectConfig | null
+  onChanged: () => Promise<void>
 }) {
   const { t } = useI18n()
   const [profile, setProfile] = useState<ProjectProfile | null>(null)
   const [glossary, setGlossary] = useState<GlossaryTerm[]>([])
   const [providers, setProviders] = useState<ProviderConfig[]>([])
   const [providerId, setProviderId] = useState("")
-  const [providerForm, setProviderForm] = useState<ProviderConfig>(EMPTY_PROVIDER)
+  const [providerForm, setProviderForm] =
+    useState<ProviderConfig>(EMPTY_PROVIDER)
   const [providerTest, setProviderTest] = useState<ProviderTest | null>(null)
   const [termSource, setTermSource] = useState("")
   const [termPreferred, setTermPreferred] = useState("")
@@ -70,9 +74,16 @@ export function TranslationPage({
   const [text, setText] = useState("")
   const [context, setContext] = useState("")
   const [prompt, setPrompt] = useState<PromptPreview | null>(null)
-  const [suggestion, setSuggestion] = useState<TranslationSuggestion | null>(null)
+  const [suggestion, setSuggestion] = useState<TranslationSuggestion | null>(
+    null
+  )
   const [batch, setBatch] = useState<BatchResult | null>(null)
-  const [destination, setDestination] = useState<DestinationSuggestion | null>(null)
+  const [destination, setDestination] = useState<DestinationSuggestion | null>(
+    null
+  )
+  const [codemodFile, setCodemodFile] = useState("")
+  const [codemodKey, setCodemodKey] = useState("")
+  const [codemodPlan, setCodemodPlan] = useState<CodemodPlan | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -82,7 +93,11 @@ export function TranslationPage({
     void (async () => {
       try {
         const [loadedProfile, loadedGlossary, loadedProviders] =
-          await Promise.all([api.profile(root), api.glossary(root), api.providers(root)])
+          await Promise.all([
+            api.profile(root),
+            api.glossary(root),
+            api.providers(root),
+          ])
         if (cancelled) return
         setProfile(loadedProfile)
         setGlossary(loadedGlossary)
@@ -103,6 +118,12 @@ export function TranslationPage({
 
   const targets = config?.target_locales ?? []
   const activeTarget = targets.includes(target) ? target : (targets[0] ?? "")
+  const codemodReady = Boolean(
+    codemodFile.trim() &&
+    codemodKey.trim() &&
+    text.trim() &&
+    suggestion?.suggestion
+  )
 
   const keys = useMemo(() => {
     const unique = new Set(scan?.usages.map((usage) => usage.key) ?? [])
@@ -133,7 +154,9 @@ export function TranslationPage({
   }
 
   function updateProfile(field: keyof ProjectProfile, value: string) {
-    setProfile((current) => (current ? { ...current, [field]: value } : current))
+    setProfile((current) =>
+      current ? { ...current, [field]: value } : current
+    )
   }
 
   return (
@@ -173,8 +196,8 @@ export function TranslationPage({
                     <ul className="space-y-1 text-xs text-muted-foreground">
                       {profile.evidence.slice(0, 6).map((evidence, index) => (
                         <li key={index} className="rounded bg-muted px-2 py-1">
-                          <span className="font-mono">{evidence.source}</span>{" "}
-                          — {evidence.excerpt}
+                          <span className="font-mono">{evidence.source}</span> —{" "}
+                          {evidence.excerpt}
                         </li>
                       ))}
                     </ul>
@@ -184,7 +207,11 @@ export function TranslationPage({
                   <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => void run(async () => setProfile(await api.refreshProfile(root)))}
+                    onClick={() =>
+                      void run(async () =>
+                        setProfile(await api.refreshProfile(root))
+                      )
+                    }
                   >
                     {t("translation.refreshProfile")}
                   </Button>
@@ -202,7 +229,9 @@ export function TranslationPage({
                 </div>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("common.loading")}
+              </p>
             )}
           </CardContent>
         </Card>
@@ -327,7 +356,10 @@ export function TranslationPage({
             <Input
               value={providerForm.endpoint}
               onChange={(event) =>
-                setProviderForm({ ...providerForm, endpoint: event.target.value })
+                setProviderForm({
+                  ...providerForm,
+                  endpoint: event.target.value,
+                })
               }
               placeholder={t("translation.endpoint")}
             />
@@ -401,7 +433,9 @@ export function TranslationPage({
               onValueChange={(value) => {
                 if (!value) return
                 setProviderId(value)
-                const selected = providers.find((provider) => provider.id === value)
+                const selected = providers.find(
+                  (provider) => provider.id === value
+                )
                 if (selected) setProviderForm(selected)
                 setProviderTest(null)
               }}
@@ -421,7 +455,9 @@ export function TranslationPage({
               variant="outline"
               disabled={busy || !providerId}
               onClick={() =>
-                void run(async () => setProviderTest(await api.testProvider(root, providerId)))
+                void run(async () =>
+                  setProviderTest(await api.testProvider(root, providerId))
+                )
               }
             >
               {busy ? t("translation.testing") : t("translation.test")}
@@ -625,7 +661,9 @@ export function TranslationPage({
               <p className="font-medium">{t("translation.destination")}</p>
               <p className="font-mono text-xs">{destination.file}</p>
               <p className="font-mono text-xs">{destination.key}</p>
-              <p className="text-xs text-muted-foreground">{destination.reason}</p>
+              <p className="text-xs text-muted-foreground">
+                {destination.reason}
+              </p>
             </div>
           ) : null}
 
@@ -633,6 +671,90 @@ export function TranslationPage({
           {message ? (
             <p className="text-sm text-muted-foreground">{message}</p>
           ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("codemod.title")}</CardTitle>
+          <CardDescription>{t("codemod.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid gap-2 md:grid-cols-2">
+            <Input
+              value={codemodFile}
+              onChange={(event) => {
+                setCodemodFile(event.target.value)
+                setCodemodPlan(null)
+              }}
+              placeholder={`${t("codemod.file")} : app/pages/aide.vue`}
+            />
+            <Input
+              value={codemodKey}
+              onChange={(event) => {
+                setCodemodKey(event.target.value)
+                setCodemodPlan(null)
+              }}
+              placeholder={`${t("codemod.key")} : common.aide`}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={busy || !codemodReady}
+              onClick={() =>
+                void run(async () => {
+                  setCodemodPlan(
+                    await api.codemodPreview(
+                      root,
+                      codemodFile,
+                      text,
+                      codemodKey,
+                      suggestion?.suggestion ?? ""
+                    )
+                  )
+                })
+              }
+            >
+              {t("codemod.preview")}
+            </Button>
+            <Button
+              disabled={busy || !codemodPlan}
+              onClick={() =>
+                void run(async () => {
+                  if (!codemodPlan) return
+                  const applied = await api.codemodApply(root, codemodPlan)
+                  setCodemodPlan(null)
+                  setMessage(
+                    [
+                      t("codemod.applied", { count: applied.backups.length }),
+                      applied.branch && applied.commit
+                        ? t("codemod.branch", {
+                            branch: applied.branch,
+                            commit: applied.commit,
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  )
+                  await onChanged()
+                })
+              }
+            >
+              {t("codemod.apply")}
+            </Button>
+            {!codemodReady ? (
+              <span className="text-xs text-muted-foreground">
+                {t("codemod.missing")}
+              </span>
+            ) : null}
+          </div>
+          <pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
+            {codemodPlan
+              ? codemodPlan.edits.map((edit) => edit.diff).join("\n")
+              : "—"}
+          </pre>
         </CardContent>
       </Card>
     </div>

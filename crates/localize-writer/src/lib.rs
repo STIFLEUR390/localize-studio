@@ -212,7 +212,7 @@ fn now_ms() -> i64 {
 }
 
 /// Diff unifié minimal : préfixe/suffixe communs et 3 lignes de contexte.
-fn unified_diff(file: &str, before: &str, after: &str) -> String {
+pub fn unified_diff(file: &str, before: &str, after: &str) -> String {
     let old: Vec<&str> = before.lines().collect();
     let new: Vec<&str> = after.lines().collect();
     let min = old.len().min(new.len());

@@ -25,11 +25,14 @@ pub(crate) fn literals(content: &str, range: Range<usize>) -> Vec<Literal> {
             b'/' if regex_start(content, index) => {
                 index = skip_regex(content, index + 1, range.end);
             }
-            quote @ (b'\'' | b'"') => {
-                let (literal, next) = quoted(content, index, range.end, quote);
-                found.push(literal);
-                index = next;
-            }
+            quote @ (b'\'' | b'"') => match quoted(content, index, range.end, quote) {
+                Some((literal, next)) => {
+                    found.push(literal);
+                    index = next;
+                }
+                // Guillemet non fermé sur la ligne : texte du template, pas un littéral.
+                None => index += 1,
+            },
             b'`' => {
                 let (literal, next) = template(content, index, range.end);
                 found.push(literal);
@@ -41,14 +44,14 @@ pub(crate) fn literals(content: &str, range: Range<usize>) -> Vec<Literal> {
     found
 }
 
-fn quoted(content: &str, start: usize, end: usize, quote: u8) -> (Literal, usize) {
+fn quoted(content: &str, start: usize, end: usize, quote: u8) -> Option<(Literal, usize)> {
     let bytes = content.as_bytes();
     let mut index = start + 1;
     while index < end {
         match bytes[index] {
             b'\\' => index += 2,
             byte if byte == quote => {
-                return (
+                return Some((
                     Literal {
                         value: content[start + 1..index].to_string(),
                         start,
@@ -56,20 +59,15 @@ fn quoted(content: &str, start: usize, end: usize, quote: u8) -> (Literal, usize
                         dynamic: false,
                     },
                     index + 1,
-                );
+                ));
             }
+            // Une chaîne JS ne traverse pas une ligne : sans cela une apostrophe
+            // du texte du template (l'indicatif) avale le reste du fichier.
+            b'\n' => return None,
             _ => index += 1,
         }
     }
-    (
-        Literal {
-            value: content[start + 1..end.min(content.len())].to_string(),
-            start,
-            end: end.min(content.len()),
-            dynamic: false,
-        },
-        end,
-    )
+    None
 }
 
 fn template(content: &str, start: usize, end: usize) -> (Literal, usize) {

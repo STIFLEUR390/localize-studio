@@ -165,6 +165,17 @@ const fr = {
   "translation.empty": "Renseignez un texte ou choisissez une clé.",
   "translation.skipped": "{count} clés non traitées (limite).",
   "translation.batchDone": "Lot terminé : {count} suggestions.",
+  "codemod.title": "Remplacer le texte en dur",
+  "codemod.description":
+    "Remplace le texte par un appel i18n et met à jour les ressources.",
+  "codemod.file": "Fichier source",
+  "codemod.key": "Clé",
+  "codemod.preview": "Aperçu du remplacement",
+  "codemod.apply": "Appliquer le remplacement",
+  "codemod.applied": "Remplacement appliqué ({count} fichiers sauvegardés).",
+  "codemod.branch": "Commité sur la branche {branch} ({commit}).",
+  "codemod.missing":
+    "Renseignez un fichier, une clé et une traduction validée.",
 } as const
 
 export type TranslationKey = keyof typeof fr
@@ -324,6 +335,16 @@ const en: Record<TranslationKey, string> = {
   "translation.empty": "Type a text or choose a key.",
   "translation.skipped": "{count} keys skipped (limit).",
   "translation.batchDone": "Batch finished: {count} suggestions.",
+  "codemod.title": "Replace hardcoded text",
+  "codemod.description":
+    "Replaces the text with an i18n call and updates the resources.",
+  "codemod.file": "Source file",
+  "codemod.key": "Key",
+  "codemod.preview": "Preview replacement",
+  "codemod.apply": "Apply replacement",
+  "codemod.applied": "Replacement applied ({count} files backed up).",
+  "codemod.branch": "Committed on branch {branch} ({commit}).",
+  "codemod.missing": "Fill a file, a key and a validated translation.",
 }
 
 const dictionaries: Record<Language, Record<TranslationKey, string>> = {

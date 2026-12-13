@@ -3,8 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    add_qa_rule, apply_change, approve_memory, explain_ignore, export_share, import_share,
-    init_project, list_batches, memory, open_project, preview_change, project_report,
+    add_qa_rule, apply_change, apply_codemod, approve_memory, explain_ignore, export_share,
+    import_share, init_project, list_batches, memory, preview_codemod, open_project, preview_change, project_report,
     project_status, qa_rules, remove_qa_rule, resolve_project_file, resume_batch, rollback_change,
     run_index, scan_report, search_memory, start_batch, translate_string, update_config,
     validate_project, workspace_add, workspace_projects, workspace_remove, workspace_report,
@@ -125,6 +125,11 @@ enum Command {
     Memory {
         #[command(subcommand)]
         action: MemoryAction,
+    },
+    /// Remplace un texte en dur Vue par `{{ $t('clé') }}` et prépare les ressources.
+    Codemod {
+        #[command(subcommand)]
+        action: CodemodAction,
     },
     /// Traduit une chaîne ou un lot via un provider configuré.
     Translate {
@@ -250,6 +255,27 @@ enum MemoryAction {
 }
 
 #[derive(Subcommand)]
+enum CodemodAction {
+    /// Construit un plan multi-fichiers avec diff et hashes, sans écrire.
+    Preview {
+        file: PathBuf,
+        text: String,
+        key: String,
+        value: String,
+        #[arg(long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Applique un plan si tous les hashes correspondent encore.
+    Apply {
+        plan: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum TranslateAction {
     /// Traduit une chaîne unique (aperçu du prompt possible dans le Desktop).
     String {
@@ -368,6 +394,10 @@ fn command_name(command: &Command) -> &'static str {
             QaRulesAction::List { .. } => "qa-rules.list",
             QaRulesAction::AddFile { .. } => "qa-rules.add-file",
             QaRulesAction::Remove { .. } => "qa-rules.remove",
+        },
+        Command::Codemod { action } => match action {
+            CodemodAction::Preview { .. } => "codemod.preview",
+            CodemodAction::Apply { .. } => "codemod.apply",
         },
         Command::Memory { action } => match action {
             MemoryAction::List { .. } => "memory.list",
@@ -794,6 +824,56 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                     print_json("memory.add", &entries);
                 } else {
                     println!("{} entrées en mémoire", entries.len());
+                }
+                Ok(0)
+            }
+        },
+        Command::Codemod { action } => match action {
+            CodemodAction::Preview {
+                file,
+                text,
+                key,
+                value,
+                output,
+                json,
+            } => {
+                let plan = preview_codemod(root, &file.to_string_lossy(), &text, &key, &value)?;
+                if let Some(output) = output {
+                    let rendered = serde_json::to_vec_pretty(&plan).map_err(|source| {
+                        AppError::Json {
+                            path: output.clone(),
+                            source,
+                        }
+                    })?;
+                    std::fs::write(&output, rendered).map_err(|source| AppError::Io {
+                        path: output.clone(),
+                        source,
+                    })?;
+                }
+                if json {
+                    print_json("codemod.preview", &plan);
+                } else {
+                    for edit in &plan.edits {
+                        println!("{}", edit.diff);
+                    }
+                }
+                Ok(0)
+            }
+            CodemodAction::Apply { plan, json } => {
+                let content = std::fs::read(&plan).map_err(|source| AppError::Io {
+                    path: plan.clone(),
+                    source,
+                })?;
+                let plan: localize_application::CodemodPlan =
+                    serde_json::from_slice(&content).map_err(|source| AppError::Json {
+                        path: plan.clone(),
+                        source,
+                    })?;
+                let result = apply_codemod(root, &plan)?;
+                if json {
+                    print_json("codemod.apply", &result);
+                } else {
+                    println!("codemod appliqué : {} fichiers sauvegardés", result.backups.len());
                 }
                 Ok(0)
             }

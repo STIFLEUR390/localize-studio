@@ -1,12 +1,12 @@
 use std::path::Path;
 
 use localize_application::{
-    add_glossary_term, apply_change, delete_provider, glossary, init_project,
+    add_glossary_term, apply_change, apply_codemod, delete_provider, glossary, init_project,
     load_project_profile, open_project, preview_change, project_status, providers,
     refresh_project_profile, remove_glossary_term, rollback_change, run_index,
     save_project_profile, save_provider, scan_report, suggest_destination, test_provider,
-    translate_batch, translate_string, translation_prompt, update_config, validate_project,
-    AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+    preview_codemod, translate_batch, translate_string, translation_prompt, update_config,
+    validate_project, AppError, CodemodPlan, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{
     BatchResult, DestinationSuggestion, ExtractionReport, GlossaryTerm, IndexReport, Issue, Locale,
@@ -14,7 +14,9 @@ use localize_domain::{
     TranslationSuggestion,
 };
 use localize_writer::{ApplyResult, ChangePlan};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+
+use crate::git;
 
 type CmdResult<T> = Result<T, String>;
 
@@ -174,6 +176,62 @@ pub async fn localize_rollback(
     file: String,
 ) -> CmdResult<()> {
     blocking(move || rollback_change(Path::new(&root), &backup, Path::new(&file))).await
+}
+
+#[tauri::command]
+pub async fn localize_codemod_preview(
+    root: String,
+    file: String,
+    text: String,
+    key: String,
+    value: String,
+) -> CmdResult<CodemodPlan> {
+    blocking(move || preview_codemod(Path::new(&root), &file, &text, &key, &value)).await
+}
+
+/// Résultat d'un remplacement, avec la branche git quand le projet en a une.
+#[derive(Debug, Serialize)]
+pub struct CodemodApplied {
+    pub backups: Vec<String>,
+    pub branch: Option<String>,
+    pub commit: Option<String>,
+}
+
+#[tauri::command]
+pub async fn localize_codemod_apply(root: String, plan: CodemodPlan) -> CmdResult<CodemodApplied> {
+    let repo = std::path::PathBuf::from(&root);
+    let path = repo.as_path();
+    let files: Vec<String> = plan.edits.iter().map(|edit| edit.file.clone()).collect();
+    let source_text = plan.source_text.clone();
+    let key = plan.key.clone();
+    // Un dépôt git propre à la racine du projet : le remplacement part sur une
+    // branche dédiée, pour ne pas mélanger avec le travail en cours.
+    let branch = if files.is_empty() || !git::is_repo(path) {
+        None
+    } else {
+        Some(git::create_branch(path).map_err(|error| error.to_string())?)
+    };
+    let applied = blocking(move || apply_codemod(Path::new(&root), &plan)).await;
+    let applied = match applied {
+        Ok(applied) => applied,
+        Err(error) => {
+            if let Some(branch) = &branch {
+                git::abort(path, branch);
+            }
+            return Err(error);
+        }
+    };
+    let mut branch_name = None;
+    let mut commit = None;
+    if let Some(branch) = branch {
+        commit = git::commit(path, &files, &git::message(&source_text, &key)).ok();
+        branch_name = Some(branch.created);
+    }
+    Ok(CodemodApplied {
+        backups: applied.backups,
+        branch: branch_name,
+        commit,
+    })
 }
 
 #[tauri::command]
