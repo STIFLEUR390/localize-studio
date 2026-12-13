@@ -1,0 +1,19 @@
+schema_version = 1
+project_name = "Example App"
+source_locale = "en"
+target_locales = ["fr", "de"]
+
+[scan]
+respect_gitignore = true
+ignore_file = ".localizeignore"
+follow_symlinks = false
+max_file_size_kb = 2048
+
+[resources]
+root = "locales"
+layout = "{locale}/{namespace}.json"
+default_namespace = "common"
+
+[context]
+readme_files = ["README.md", "docs/product.md"]
+require_user_confirmation = true

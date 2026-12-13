@@ -1,0 +1,25 @@
+{
+  "product": "Localize Studio",
+  "document_version": "1.1",
+  "date": "2026-12-13",
+  "files": [
+    "01-PRD.md",
+    "02-CAHIER-DES-CHARGES.md",
+    "03-ARCHITECTURE.md",
+    "04-SPECIFICATIONS.md",
+    "05-ROADMAP.md",
+    "06-UX-UI.md",
+    "07-REGLES-METIER.md",
+    "08-INDEXATION-CODEGRAPH.md",
+    "09-IA-ET-PROVIDERS.md",
+    "10-CLI-ET-AGENT-SKILL.md",
+    "11-FORMATS-ET-LANGAGES.md",
+    "12-QUALITE-TESTS-ACCEPTATION.md",
+    "13-SECURITE-PRIVACY.md",
+    "14-DECISIONS-OUVERTES.md",
+    "AGENT-SKILL.md",
+    "README.md",
+    "REFERENCES.md",
+    "localize.config.example.toml"
+  ]
+}
