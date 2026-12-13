@@ -16,6 +16,7 @@ mod qa;
 mod qa_rules;
 mod time;
 mod translation;
+mod workspace;
 mod writer;
 
 pub use batch::{list_batches, resume_batch, start_batch};
@@ -36,4 +37,8 @@ pub use providers::{delete_provider, providers, save_provider, test_provider};
 pub use qa::validate_project;
 pub use qa_rules::{add_qa_rule, qa_rules, remove_qa_rule};
 pub use translation::{suggest_destination, translate_batch, translate_string, translation_prompt};
+pub use workspace::{
+    project_report, workspace_add, workspace_projects, workspace_remove, workspace_report,
+    WorkspaceProject, WorkspaceReport, WorkspaceStore,
+};
 pub use writer::{apply_change, preview_change, resolve_project_file, rollback_change};

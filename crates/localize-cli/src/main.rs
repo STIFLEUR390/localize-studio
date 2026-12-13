@@ -4,9 +4,10 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use localize_application::{
     add_qa_rule, apply_change, approve_memory, explain_ignore, init_project, list_batches, memory,
-    open_project, preview_change, project_status, qa_rules, remove_qa_rule, resolve_project_file,
-    resume_batch, rollback_change, run_index, scan_report, search_memory, start_batch,
-    translate_string, update_config, validate_project, AppError, ConfigPatch, InitOptions,
+    open_project, preview_change, project_report, project_status, qa_rules, remove_qa_rule,
+    resolve_project_file, resume_batch, rollback_change, run_index, scan_report, search_memory,
+    start_batch, translate_string, update_config, validate_project, workspace_add,
+    workspace_projects, workspace_remove, workspace_report, AppError, ConfigPatch, InitOptions,
     RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
@@ -91,6 +92,25 @@ enum Command {
         #[command(subcommand)]
         action: PlanAction,
     },
+    /// Gère le registre multi-projets.
+    Projects {
+        #[command(subcommand)]
+        action: ProjectsAction,
+    },
+    /// Produit un rapport du projet ou de tous les projets enregistrés.
+    Report {
+        #[arg(long)]
+        workspace: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Indexe, valide et rapporte pour la CI (code 3 si problèmes).
+    Ci {
+        #[arg(long)]
+        full: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Gère les règles QA personnalisées.
     QaRules {
         #[command(subcommand)]
@@ -141,6 +161,24 @@ enum ResourcesAction {
     },
     /// Vérifie qu'un fichier de ressources est lisible.
     Validate { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum ProjectsAction {
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    Add {
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    Remove {
+        path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -296,6 +334,13 @@ fn command_name(command: &Command) -> &'static str {
             TranslateAction::Batch { .. } => "translate.batch",
             TranslateAction::Jobs { .. } => "translate.jobs",
         },
+        Command::Projects { action } => match action {
+            ProjectsAction::List { .. } => "projects.list",
+            ProjectsAction::Add { .. } => "projects.add",
+            ProjectsAction::Remove { .. } => "projects.remove",
+        },
+        Command::Report { .. } => "report",
+        Command::Ci { .. } => "ci",
         Command::QaRules { action } => match action {
             QaRulesAction::List { .. } => "qa-rules.list",
             QaRulesAction::AddFile { .. } => "qa-rules.add-file",
@@ -500,6 +545,108 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                 Ok(0)
             }
         },
+        Command::Projects { action } => match action {
+            ProjectsAction::List { json } => {
+                let projects = workspace_projects()?.projects;
+                if json {
+                    print_json("projects.list", &projects);
+                } else {
+                    for project in projects {
+                        println!("{} · {}", project.name, project.root);
+                    }
+                }
+                Ok(0)
+            }
+            ProjectsAction::Add { path, json } => {
+                let workspace = workspace_add(&path)?;
+                if json {
+                    print_json("projects.add", &workspace.projects);
+                } else {
+                    println!("{} projets enregistrés", workspace.projects.len());
+                }
+                Ok(0)
+            }
+            ProjectsAction::Remove { path, json } => {
+                let workspace = workspace_remove(&path)?;
+                if json {
+                    print_json("projects.remove", &workspace.projects);
+                } else {
+                    println!("{} projets enregistrés", workspace.projects.len());
+                }
+                Ok(0)
+            }
+        },
+        Command::Report { workspace, json } => {
+            if workspace {
+                let report = workspace_report()?;
+                if json {
+                    print_json("report.workspace", &report);
+                } else {
+                    for project in &report.projects {
+                        println!(
+                            "{} · {} fichiers · {} clés · {} erreurs · {} avertissements",
+                            project.name,
+                            project.file_count,
+                            project.resource_keys,
+                            project.errors,
+                            project.warnings
+                        );
+                    }
+                }
+            } else {
+                let report = project_report(root)?;
+                if json {
+                    print_json("report", &report);
+                } else {
+                    println!("{}", report.root);
+                    println!("fichiers : {}", report.file_count);
+                    println!("clés de ressources : {}", report.resource_keys);
+                    println!("usages manquants : {}", report.missing_usages);
+                    println!("textes en dur : {}", report.hardcoded);
+                    println!(
+                        "QA : {} erreurs, {} avertissements",
+                        report.errors, report.warnings
+                    );
+                    println!("mémoire : {} entrées", report.memory_entries);
+                }
+            }
+            Ok(0)
+        }
+        Command::Ci { full, json } => {
+            let index = run_index(
+                root,
+                RunIndexOptions {
+                    full,
+                    scope: Vec::new(),
+                },
+            )?;
+            let issues = validate_project(root)?;
+            let errors = issues
+                .iter()
+                .filter(|issue| issue.severity == Severity::Error)
+                .count();
+            let warnings = issues
+                .iter()
+                .filter(|issue| issue.severity == Severity::Warning)
+                .count();
+            if json {
+                print_json(
+                    "ci",
+                    &serde_json::json!({
+                        "index": index.summary,
+                        "issues": issues.len(),
+                        "errors": errors,
+                        "warnings": warnings,
+                    }),
+                );
+            } else {
+                println!(
+                    "CI : {} fichiers indexés, {} erreurs, {} avertissements",
+                    index.summary.files_indexed, errors, warnings
+                );
+            }
+            Ok(if issues.is_empty() { 0 } else { EXIT_ISSUES })
+        }
         Command::QaRules { action } => match action {
             QaRulesAction::List { json } => {
                 let rules = qa_rules(root)?;

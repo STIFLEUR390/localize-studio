@@ -242,3 +242,41 @@ fn memory_add_search_and_list_flow() {
 fn envelope_value(output: &Output) -> serde_json::Value {
     serde_json::from_slice(&output.stdout).unwrap()
 }
+
+#[test]
+fn report_and_ci_emit_versioned_json() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(localize(dir.path(), &["init"]).status.success());
+    fs::create_dir_all(dir.path().join("locales")).unwrap();
+    fs::create_dir_all(dir.path().join("src")).unwrap();
+    fs::write(
+        dir.path().join("locales/en.json"),
+        "{\"home\":{\"title\":\"Home\"}}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("locales/fr.json"),
+        "{\"home\":{\"title\":\"Accueil\"}}\n",
+    )
+    .unwrap();
+    fs::write(dir.path().join("src/app.ts"), "t('home.title');\n").unwrap();
+
+    let ci = localize(dir.path(), &["ci", "--json"]);
+    assert_eq!(
+        ci.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&ci.stderr)
+    );
+    let value = envelope_value(&ci);
+    assert_eq!(value["command"], "ci");
+    assert_eq!(value["ok"], true);
+    assert_eq!(value["data"]["errors"], 0);
+
+    let report = localize(dir.path(), &["report", "--json"]);
+    assert!(report.status.success());
+    let value = envelope_value(&report);
+    assert_eq!(value["command"], "report");
+    assert_eq!(value["data"]["resource_keys"], 2);
+    assert_eq!(value["data"]["errors"], 0);
+}
