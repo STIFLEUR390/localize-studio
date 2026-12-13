@@ -1,6 +1,7 @@
 //! QA déterministe : aucune règle ne dépend d'un modèle ni d'un réseau.
 
 mod coverage;
+mod custom;
 mod duplicates;
 mod keys;
 mod placeholders;
@@ -10,6 +11,14 @@ use localize_domain::{ExtractionReport, Issue, ProjectConfig, Severity};
 pub use placeholders::placeholders;
 
 pub fn validate(report: &ExtractionReport, config: &ProjectConfig) -> Vec<Issue> {
+    validate_with_rules(report, config, &[])
+}
+
+pub fn validate_with_rules(
+    report: &ExtractionReport,
+    config: &ProjectConfig,
+    rules: &[localize_domain::CustomQaRule],
+) -> Vec<Issue> {
     let mut issues = Vec::new();
     for error in &report.errors {
         issues.push(Issue::new(
@@ -22,6 +31,7 @@ pub fn validate(report: &ExtractionReport, config: &ProjectConfig) -> Vec<Issue>
     placeholders::validate(report, config, &mut issues);
     coverage::validate(report, config, &mut issues);
     duplicates::validate(report, config, &mut issues);
+    custom::validate(report, rules, &mut issues);
     issues
 }
 

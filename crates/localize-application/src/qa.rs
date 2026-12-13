@@ -10,5 +10,10 @@ use crate::project::open_project;
 pub fn validate_project(root: &Path) -> Result<Vec<Issue>, AppError> {
     let context = open_project(root)?;
     let report = scan_report(root)?;
-    Ok(localize_qa::validate(&report, &context.config))
+    let rules = crate::qa_rules::load(&context.root)?;
+    Ok(localize_qa::validate_with_rules(
+        &report,
+        &context.config,
+        &rules,
+    ))
 }

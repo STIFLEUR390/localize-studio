@@ -3,10 +3,11 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    apply_change, approve_memory, explain_ignore, init_project, list_batches, memory, open_project,
-    preview_change, project_status, resolve_project_file, resume_batch, rollback_change, run_index,
-    scan_report, search_memory, start_batch, translate_string, update_config, validate_project,
-    AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+    add_qa_rule, apply_change, approve_memory, explain_ignore, init_project, list_batches, memory,
+    open_project, preview_change, project_status, qa_rules, remove_qa_rule, resolve_project_file,
+    resume_batch, rollback_change, run_index, scan_report, search_memory, start_batch,
+    translate_string, update_config, validate_project, AppError, ConfigPatch, InitOptions,
+    RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Issue, Locale, ProjectConfig, Severity};
 use localize_resources::ResourceDocument;
@@ -90,6 +91,11 @@ enum Command {
         #[command(subcommand)]
         action: PlanAction,
     },
+    /// Gère les règles QA personnalisées.
+    QaRules {
+        #[command(subcommand)]
+        action: QaRulesAction,
+    },
     /// Gère la mémoire de traduction approuvée.
     Memory {
         #[command(subcommand)]
@@ -135,6 +141,25 @@ enum ResourcesAction {
     },
     /// Vérifie qu'un fichier de ressources est lisible.
     Validate { file: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum QaRulesAction {
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Ajoute ou remplace les règles d'un fichier JSON (tableau de règles).
+    AddFile {
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    Remove {
+        id: String,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -270,6 +295,11 @@ fn command_name(command: &Command) -> &'static str {
             TranslateAction::String { .. } => "translate.string",
             TranslateAction::Batch { .. } => "translate.batch",
             TranslateAction::Jobs { .. } => "translate.jobs",
+        },
+        Command::QaRules { action } => match action {
+            QaRulesAction::List { .. } => "qa-rules.list",
+            QaRulesAction::AddFile { .. } => "qa-rules.add-file",
+            QaRulesAction::Remove { .. } => "qa-rules.remove",
         },
         Command::Memory { action } => match action {
             MemoryAction::List { .. } => "memory.list",
@@ -466,6 +496,54 @@ fn run(cli: Cli) -> Result<u8, AppError> {
                 } else {
                     println!("appliqué : {}", file.display());
                     println!("sauvegarde : {}", result.backup_path);
+                }
+                Ok(0)
+            }
+        },
+        Command::QaRules { action } => match action {
+            QaRulesAction::List { json } => {
+                let rules = qa_rules(root)?;
+                if json {
+                    print_json("qa-rules.list", &rules);
+                } else {
+                    for rule in rules {
+                        println!("{} · {:?} · {}", rule.id, rule.severity, rule.message);
+                    }
+                }
+                Ok(0)
+            }
+            QaRulesAction::AddFile { file, json } => {
+                let path = if file.is_absolute() {
+                    file
+                } else {
+                    root.join(file)
+                };
+                let content = std::fs::read_to_string(&path).map_err(|source| AppError::Io {
+                    path: path.clone(),
+                    source,
+                })?;
+                let rules: Vec<localize_domain::CustomQaRule> = serde_json::from_str(&content)
+                    .map_err(|source| AppError::Json {
+                        path: path.clone(),
+                        source,
+                    })?;
+                let mut stored = Vec::new();
+                for rule in rules {
+                    stored = add_qa_rule(root, rule)?;
+                }
+                if json {
+                    print_json("qa-rules.add-file", &stored);
+                } else {
+                    println!("{} règles QA", stored.len());
+                }
+                Ok(0)
+            }
+            QaRulesAction::Remove { id, json } => {
+                let rules = remove_qa_rule(root, &id)?;
+                if json {
+                    print_json("qa-rules.remove", &rules);
+                } else {
+                    println!("{} règles QA restantes", rules.len());
                 }
                 Ok(0)
             }

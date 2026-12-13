@@ -13,6 +13,7 @@ mod memory;
 mod project;
 mod providers;
 mod qa;
+mod qa_rules;
 mod time;
 mod translation;
 mod writer;
@@ -33,5 +34,6 @@ pub use project::{
 };
 pub use providers::{delete_provider, providers, save_provider, test_provider};
 pub use qa::validate_project;
+pub use qa_rules::{add_qa_rule, qa_rules, remove_qa_rule};
 pub use translation::{suggest_destination, translate_batch, translate_string, translation_prompt};
 pub use writer::{apply_change, preview_change, resolve_project_file, rollback_change};
