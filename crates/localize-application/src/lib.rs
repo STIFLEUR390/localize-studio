@@ -10,6 +10,7 @@ mod indexing;
 mod project;
 mod qa;
 mod time;
+mod writer;
 
 pub use config_store::config_fingerprint;
 pub use error::AppError;
@@ -20,3 +21,4 @@ pub use project::{
     ProjectContext,
 };
 pub use qa::validate_project;
+pub use writer::{apply_change, preview_change, rollback_change};

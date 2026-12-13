@@ -415,6 +415,7 @@ dependencies = [
  "localize-qa",
  "localize-resources",
  "localize-storage",
+ "localize-writer",
  "serde",
  "serde_json",
  "sha2",
@@ -502,6 +503,16 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "localize-writer"
+version = "0.1.0"
+dependencies = [
+ "localize-resources",
+ "serde",
  "tempfile",
  "thiserror",
 ]

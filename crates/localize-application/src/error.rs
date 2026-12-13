@@ -40,4 +40,6 @@ pub enum AppError {
     Resource(#[from] localize_resources::ResourceError),
     #[error("aucune analyse disponible ; lancez `localize index`")]
     NoExtraction,
+    #[error("écriture : {0}")]
+    Writer(#[from] localize_writer::WriterError),
 }
