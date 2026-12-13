@@ -31,6 +31,18 @@ Le développement est piloté dans Kaneo (serveur MCP `kaneo`), pas dans un fich
 
 Boucle de travail : prendre la première tâche `to-do` débloquée → `in-progress` → coder → vérifier → commit → `in-review`/`done` + commentaire avec le hash du commit.
 
+## MCP Tauri — inspection de l'app en dev
+
+Serveur `@hypothesi/tauri-mcp-server` (binaire `mcp-server-tauri`, installé globalement), déclaré dans `opencode.json` à la racine sous la clé `mcp.tauri`. Il parle au plugin Rust `tauri-plugin-mcp-bridge` de l'application en cours d'exécution.
+
+- Prérequis : `bun tauri dev` lancé (build debug). Le bridge est enregistré **uniquement** sous `#[cfg(debug_assertions)]` dans `src-tauri/src/lib.rs` et bindé sur `127.0.0.1:9223`.
+- Déclaration : dépendance `tauri-plugin-mcp-bridge` dans `src-tauri/Cargo.toml`, permission `mcp-bridge:default` dans `src-tauri/capabilities/default.json`.
+- Redémarrer OpenCode après modification de `opencode.json`. Si `mcp-server-tauri` n'est pas dans le `PATH`, mettre le chemin absolu dans `mcp.tauri.command`.
+- Workflow : `driver_session` (`start`) → `webview_dom_snapshot` / `webview_screenshot` / `webview_find_element` → `webview_interact` / `webview_keyboard` → `read_logs`, puis `driver_session` (`stop`).
+- IPC et backend : `ipc_monitor`, `ipc_get_captured`, `ipc_execute_command`, `ipc_get_backend_state`, `ipc_emit_event`. Fenêtres : `manage_window`. Mobile : `list_devices`.
+- Sécurité : WebSocket non authentifié, donc jamais en release ni exposé hors de `127.0.0.1` ; les captures vont dans `/tmp`, pas dans le dépôt.
+- Réutiliser cet outil pour vérifier un écran ou un parcours réel plutôt que `bun run dev` (qui n'a ni Rust ni IPC).
+
 ## Livraison (git)
 
 - Commits sur la branche principale (`main`), **un commit par tâche/sous-tâche Kaneo** terminée, puis `git push origin main`.
@@ -47,6 +59,7 @@ Boucle de travail : prendre la première tâche `to-do` débloquée → `in-prog
 - New Tauri plugin permissions must be declared in `src-tauri/capabilities/default.json` (window label `main`).
 - Imports use `@/*` → `src/*` (alias in both `vite.config.ts` and `tsconfig.app.json`).
 - `cn` is re-exported from the `cn` package in `src/lib/utils.ts`; don't replace it with clsx/tailwind-merge.
+- `src-tauri/` is **excluded** from the root Cargo workspace (`exclude = ["src-tauri"]`) : lancer `cargo check` / `cargo build` depuis `src-tauri/`, et `cargo test --workspace` depuis la racine pour le moteur uniquement.
 
 ## Version-specific API (don't code from memory)
 
