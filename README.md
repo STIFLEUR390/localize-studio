@@ -81,6 +81,7 @@ Le cadrage produit et technique complet est versionné dans [`docs/`](docs/) (v1
 | [`docs/12-QUALITE-TESTS-ACCEPTATION.md`](docs/12-QUALITE-TESTS-ACCEPTATION.md) | Corpus de test et gate MVP |
 | [`docs/13-SECURITE-PRIVACY.md`](docs/13-SECURITE-PRIVACY.md) | Confidentialité et durcissement |
 | [`docs/14-DECISIONS-OUVERTES.md`](docs/14-DECISIONS-OUVERTES.md) | ADR, risques, décisions à trancher |
+| [`docs/guide/`](docs/guide/) | Guide d'utilisation illustré : projet sans i18n, projet déjà internationalisé, git et rollback, dépannage — aussi sur le [wiki](https://github.com/STIFLEUR390/localize-studio/wiki) |
 
 Les décisions d'implémentation prises dans le dépôt sont tracées dans [`.ai-memory/decisions.md`](.ai-memory/decisions.md) ; les conventions de code dans [`AGENTS.md`](AGENTS.md).
 
