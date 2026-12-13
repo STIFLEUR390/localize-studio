@@ -6,12 +6,14 @@ use serde::{Deserialize, Serialize};
 pub enum ExclusionReason {
     GitIgnore { pattern: String },
     LocalizeIgnore { pattern: String },
+    ConfigExclude { pattern: String },
     ForcedInclude { pattern: String },
     DefaultDirectory { name: String },
     SecretFile,
     BinaryFile,
     TooLarge { size: u64, limit: u64 },
     SymbolicLink,
+    SpecialFile,
     OutsideRoot,
 }
 
@@ -23,6 +25,9 @@ impl ExclusionReason {
             Self::LocalizeIgnore { pattern } => {
                 format!("exclu par .localizeignore ({pattern})")
             }
+            Self::ConfigExclude { pattern } => {
+                format!("exclu par la configuration ({pattern})")
+            }
             Self::ForcedInclude { pattern } => {
                 format!("inclus de force par la configuration ({pattern})")
             }
@@ -33,6 +38,7 @@ impl ExclusionReason {
                 format!("fichier trop volumineux ({size} octets > {limit})")
             }
             Self::SymbolicLink => "lien symbolique non suivi".into(),
+            Self::SpecialFile => "fichier spécial non analysable".into(),
             Self::OutsideRoot => "chemin hors de la racine du projet".into(),
         }
     }
