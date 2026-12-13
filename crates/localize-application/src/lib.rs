@@ -14,7 +14,10 @@ mod time;
 mod writer;
 
 pub use config_store::config_fingerprint;
-pub use context::{load_project_profile, refresh_project_profile, save_project_profile};
+pub use context::{
+    add_glossary_term, glossary, load_project_profile, refresh_project_profile,
+    remove_glossary_term, save_project_profile,
+};
 pub use error::AppError;
 pub use extraction::scan_report;
 pub use indexing::{explain_ignore, project_status, run_index, RunIndexOptions, StatusView};

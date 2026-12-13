@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use localize_domain::ProjectProfile;
+use localize_domain::{GlossaryTerm, Locale, ProjectProfile};
 
 use crate::error::AppError;
 use crate::project::open_project;
@@ -31,11 +31,56 @@ pub fn save_project_profile(
     Ok(profile)
 }
 
+pub fn glossary(root: &Path) -> Result<Vec<GlossaryTerm>, AppError> {
+    let context = open_project(root)?;
+    Ok(localize_context::load_glossary(&context.root)?)
+}
+
+pub fn add_glossary_term(root: &Path, term: GlossaryTerm) -> Result<Vec<GlossaryTerm>, AppError> {
+    let context = open_project(root)?;
+    let mut terms = localize_context::load_glossary(&context.root)?;
+    localize_context::upsert_term(&mut terms, term)?;
+    localize_context::save_glossary(&context.root, &terms)?;
+    Ok(terms)
+}
+
+pub fn remove_glossary_term(
+    root: &Path,
+    source_term: &str,
+    locale: &Locale,
+) -> Result<Vec<GlossaryTerm>, AppError> {
+    let context = open_project(root)?;
+    let mut terms = localize_context::load_glossary(&context.root)?;
+    localize_context::remove_term(&mut terms, source_term, locale);
+    localize_context::save_glossary(&context.root, &terms)?;
+    Ok(terms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::project::{init_project, InitOptions};
     use std::fs;
+
+    #[test]
+    fn adds_and_removes_glossary_terms() {
+        let dir = tempfile::tempdir().unwrap();
+        init_project(dir.path(), InitOptions::default()).unwrap();
+        let term = GlossaryTerm {
+            source_term: "workspace".into(),
+            locale: Locale::parse("fr").unwrap(),
+            preferred: "espace de travail".into(),
+            forbidden: vec!["atelier".into()],
+            definition: "Zone de travail".into(),
+            notes: String::new(),
+        };
+        let terms = add_glossary_term(dir.path(), term).unwrap();
+        assert_eq!(terms.len(), 1);
+        assert_eq!(glossary(dir.path()).unwrap().len(), 1);
+        let remaining =
+            remove_glossary_term(dir.path(), "Workspace", &Locale::parse("fr").unwrap()).unwrap();
+        assert!(remaining.is_empty());
+    }
 
     #[test]
     fn refreshes_then_saves_a_confirmed_profile() {

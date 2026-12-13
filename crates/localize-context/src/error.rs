@@ -16,4 +16,6 @@ pub enum ContextError {
         #[source]
         source: serde_json::Error,
     },
+    #[error("valeur invalide : {0}")]
+    Invalid(String),
 }
