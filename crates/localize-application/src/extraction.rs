@@ -7,7 +7,9 @@ use localize_domain::{
     ProjectConfig, ResolvedUsage, ResourceKey, UsageStatus,
 };
 use localize_extractors::{extract_file, ExtractionOutput};
-use localize_resources::{parse_php_entries, ResourceDocument};
+use localize_resources::{
+    parse_php_entries, parse_po_entries, parse_yaml_entries, ResourceDocument,
+};
 use localize_storage::Database;
 
 use crate::error::AppError;
@@ -80,12 +82,70 @@ pub(crate) fn analyze_project(
                     Err(error) => errors.push(error.to_string()),
                 }
             }
+            FileLanguage::Yaml => match detect_locale(&entry.path, &locales) {
+                Some(locale) => {
+                    files_analyzed += 1;
+                    let content =
+                        fs::read_to_string(context.root.join(&entry.path)).unwrap_or_default();
+                    match parse_yaml_entries(&context.root.join(&entry.path), &content) {
+                        Ok(entries) => {
+                            for (key, value) in entries {
+                                resources.push(ResourceKey {
+                                    key,
+                                    locale: locale.clone(),
+                                    value,
+                                    file: entry.path.clone(),
+                                });
+                            }
+                        }
+                        Err(error) => errors.push(error.to_string()),
+                    }
+                }
+                None => files_skipped += 1,
+            },
+            FileLanguage::Po => {
+                let pot = entry.path.ends_with(".pot");
+                let locale = if pot {
+                    Some(config.source_locale.clone())
+                } else {
+                    detect_locale(&entry.path, &locales)
+                };
+                match locale {
+                    Some(locale) => {
+                        files_analyzed += 1;
+                        let content =
+                            fs::read_to_string(context.root.join(&entry.path)).unwrap_or_default();
+                        match parse_po_entries(&context.root.join(&entry.path), &content) {
+                            Ok(entries) => {
+                                for (key, value) in entries {
+                                    let value = if pot && value.trim().is_empty() {
+                                        key.clone()
+                                    } else {
+                                        value
+                                    };
+                                    resources.push(ResourceKey {
+                                        key,
+                                        locale: locale.clone(),
+                                        value,
+                                        file: entry.path.clone(),
+                                    });
+                                }
+                            }
+                            Err(error) => errors.push(error.to_string()),
+                        }
+                    }
+                    None => files_skipped += 1,
+                }
+            }
             FileLanguage::Json | FileLanguage::Arb => match detect_locale(&entry.path, &locales) {
                 Some(locale) => {
                     files_analyzed += 1;
                     match ResourceDocument::from_file(&context.root.join(&entry.path)) {
                         Ok((document, _hash)) => {
                             for (key, value) in document.entries() {
+                                if language == FileLanguage::Arb && key.starts_with('@') {
+                                    continue;
+                                }
                                 resources.push(ResourceKey {
                                     key,
                                     locale: locale.clone(),
@@ -313,6 +373,55 @@ mod tests {
             .candidates
             .iter()
             .any(|candidate| candidate.text == "Bonjour"));
+    }
+
+    #[test]
+    fn resolves_yaml_and_po_resources() {
+        let dir = tempfile::tempdir().unwrap();
+        init_project(dir.path(), InitOptions::default()).unwrap();
+        write(
+            dir.path(),
+            "locales/en.yaml",
+            "home:\n  title: Home\n  save: Save\n",
+        );
+        write(dir.path(), "locales/fr.yaml", "home:\n  title: Accueil\n");
+        write(
+            dir.path(),
+            "locales/en.po",
+            "msgid \"Hello\"\nmsgstr \"Hello\"\n",
+        );
+        write(
+            dir.path(),
+            "locales/fr.po",
+            "msgid \"Hello\"\nmsgstr \"Bonjour\"\n",
+        );
+        write(
+            dir.path(),
+            "src/app.ts",
+            "t('home.title'); t('home.save');\n",
+        );
+        write(dir.path(), "src/legacy.php", "<?php gettext('Hello');\n");
+
+        run_index(dir.path(), RunIndexOptions::default()).unwrap();
+        let report = scan_report(dir.path()).unwrap();
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert!(report
+            .resources
+            .iter()
+            .any(|resource| { resource.key == "home.title" && resource.locale.as_str() == "fr" }));
+        assert!(report.resources.iter().any(|resource| {
+            resource.key == "Hello"
+                && resource.locale.as_str() == "fr"
+                && resource.value == "Bonjour"
+        }));
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| usage.key == "home.title" && usage.status == UsageStatus::Resolved));
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| usage.key == "Hello" && usage.status == UsageStatus::Resolved));
     }
 
     #[test]

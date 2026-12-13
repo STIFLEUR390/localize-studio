@@ -17,6 +17,23 @@ pub(crate) fn validate(report: &ExtractionReport, config: &ProjectConfig, issues
         );
     }
 
+    for resource in &report.resources {
+        if !balanced(&resource.value) {
+            issues.push(
+                Issue::new(
+                    "invalid-icu",
+                    Severity::Error,
+                    format!("accolades ICU non équilibrées dans {}", resource.key),
+                )
+                .with_key(&resource.key)
+                .with_locale(resource.locale.clone())
+                .at(&resource.file, None)
+                .with_evidence(resource.value.clone())
+                .with_fix("équilibrer les accolades ou échapper les accolades littérales"),
+            );
+        }
+    }
+
     let source = config.source_locale.as_str();
     let source_keys: BTreeSet<&str> = report
         .resources
@@ -123,6 +140,31 @@ fn resource_file(report: &ExtractionReport, key: &str, locale: &str) -> String {
         .find(|resource| resource.key == key && resource.locale.as_str() == locale)
         .map(|resource| resource.file.clone())
         .unwrap_or_else(|| format!("locales/{locale}.json"))
+}
+
+/// Vérifie l'équilibre des accolades ICU, en ignorant les échappements `'`.
+fn balanced(value: &str) -> bool {
+    let mut depth = 0i32;
+    let mut escaped = false;
+    for character in value.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match character {
+            '\\' => escaped = true,
+            '\'' => escaped = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth < 0 {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    depth == 0
 }
 
 fn has_duplicates(placeholders: &[String]) -> bool {
@@ -280,6 +322,21 @@ mod tests {
         assert!(issues
             .iter()
             .any(|issue| issue.rule_id == "placeholder-order"));
+    }
+
+    #[test]
+    fn flags_unbalanced_icu_braces() {
+        let report = ExtractionReport {
+            generated_at: 0,
+            candidates: Vec::new(),
+            usages: Vec::new(),
+            resources: vec![resource("greeting", "en", "{count, plural, one{# item}")],
+            coverage: CoverageStats::default(),
+            errors: Vec::new(),
+        };
+        let mut issues = Vec::new();
+        validate(&report, &config(), &mut issues);
+        assert!(issues.iter().any(|issue| issue.rule_id == "invalid-icu"));
     }
 
     #[test]
