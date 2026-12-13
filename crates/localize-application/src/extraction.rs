@@ -41,7 +41,8 @@ pub(crate) fn analyze_project(
             | FileLanguage::Vue
             | FileLanguage::Php
             | FileLanguage::Rust
-            | FileLanguage::Go => {
+            | FileLanguage::Go
+            | FileLanguage::Dart => {
                 if language == FileLanguage::Php && is_php_resource(&entry.path) {
                     files_analyzed += 1;
                     let Some(locale) = detect_locale(&entry.path, &locales) else {
@@ -375,6 +376,48 @@ mod tests {
             .candidates
             .iter()
             .any(|candidate| candidate.text == "Bonjour"));
+    }
+
+    #[test]
+    fn resolves_flutter_arb_resources() {
+        let dir = tempfile::tempdir().unwrap();
+        init_project(dir.path(), InitOptions::default()).unwrap();
+        write(
+            dir.path(),
+            "lib/l10n/app_en.arb",
+            r#"{"@@locale":"en","title":"Welcome","save":"Save"}"#,
+        );
+        write(
+            dir.path(),
+            "lib/l10n/app_fr.arb",
+            r#"{"@@locale":"fr","title":"Bienvenue","save":"Enregistrer"}"#,
+        );
+        write(
+            dir.path(),
+            "lib/main.dart",
+            "Text(AppLocalizations.of(context)!.title);\nText(context.l10n.save);\n",
+        );
+
+        run_index(dir.path(), RunIndexOptions::default()).unwrap();
+        let report = scan_report(dir.path()).unwrap();
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert!(report.resources.iter().any(|resource| {
+            resource.key == "title"
+                && resource.locale.as_str() == "fr"
+                && resource.value == "Bienvenue"
+        }));
+        assert!(!report
+            .resources
+            .iter()
+            .any(|resource| resource.key.starts_with('@')));
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| usage.key == "title" && usage.status == UsageStatus::Resolved));
+        assert!(report
+            .usages
+            .iter()
+            .any(|usage| usage.key == "save" && usage.status == UsageStatus::Resolved));
     }
 
     #[test]
