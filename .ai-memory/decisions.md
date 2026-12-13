@@ -38,3 +38,9 @@ Deux projets étudiés pour la phase 0 :
 **Décidé :** ne pas embarquer CodeGraph. Réutiliser les idées qui nous servent (SQLite + tables d'arêtes + FTS5, contrats déterministes, MCP au-dessus des cas d'usage), garder le moteur centré sur la localisation, et laisser un CodeGraph externe disponible comme MCP d'exploration du code pour les agents — sans dépendance runtime.
 
 **Conséquence :** pas de duplication de l'index complet du dépôt ni de résolution de call graph généraliste. Notre graphe reste ciblé code ↔ chaînes ↔ clés ↔ ressources. À revoir si un besoin de résolution cross-fichier généraliste devient mesurable.
+
+## 2026-12-13 — Vertical slice Desktop livré (phase 0, LS-7)
+
+Le slice vertical demandé par la phase 0 est livré avec la phase 3 : dashboard, explorateur et éditeur branchés sur le vrai index (SQLite + extraction), vue de diff avec précondition de hash et rollback. Aucune donnée de démonstration ne subsiste.
+
+**Réserve documentée :** les tables de l'explorateur sont plafonnées à 300 lignes et ne sont pas encore virtualisées. Le volume actuel des fixtures et des petits projets ne le justifie pas ; passer à TanStack Virtual quand un dépôt réel dépasse quelques milliers de lignes affichées.
