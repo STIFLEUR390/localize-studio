@@ -9,6 +9,7 @@ localize-domain = { workspace = true }
 globset = { workspace = true }
 ignore = { workspace = true }
 thiserror = { workspace = true }
+sha2 = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
