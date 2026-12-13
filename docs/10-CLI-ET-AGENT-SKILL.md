@@ -3,49 +3,43 @@
 ## 1. Objectif
 Le CLI est une interface de première classe du moteur. Le Skill apprend aux agents à utiliser les commandes Localize Studio plutôt que d'inventer un processus de localisation.
 
-## 2. Commandes candidates
+## 2. Commandes implémentées (phase 5)
 
 ```bash
-localize init
-localize project status
-localize index
-localize index --full
-localize index --path src/
-localize index explain-ignore vendor/package/file.php
-
-localize scan
-localize scan --format json
-localize strings list --status untranslated
-localize strings show <id>
-
-localize resources list
-localize resources validate
-localize glossary show
-
-localize context inspect
-localize context refresh --provider <name>
-
-localize translate suggest --string <id> --locale fr
-localize translate batch --filter untranslated --locale fr
-
-localize validate
-localize validate --format json
-localize plan create --from-scan
-localize plan preview <plan-id>
-localize plan apply <plan-id>
-localize report --format json
+localize [--root <projet>] init [--source-locale en] [--target-locale fr] [--force]
+localize [--root <projet>] config [--json] [set <clé> <valeur>]
+localize [--root <projet>] index [--full] [--path <sous-chemin>] [--json]
+localize [--root <projet>] scan [--json]
+localize [--root <projet>] status [--json]
+localize [--root <projet>] explain-ignore <chemin> [--json]
+localize [--root <projet>] validate [--json]
+localize [--root <projet>] resources export <fichier> [--output <fichier>] [--force]
+localize [--root <projet>] resources validate <fichier>
+localize [--root <projet>] resources set <fichier> <clé> <valeur> [--write]
+localize [--root <projet>] plan preview <fichier> <clé> <valeur> [--json]
+localize [--root <projet>] plan apply <fichier> <clé> <valeur> --hash <hash> [--json]
+localize [--root <projet>] rollback <sauvegarde> <fichier> [--json]
 ```
 
-Les commandes exactes seront figées après le prototype CLI. Éviter de promettre une syntaxe avant validation.
+Toutes les commandes d'analyse sont non interactives (stdin fermé, aucun prompt). Les écritures exigent un aperçu puis `--hash` (ou `--write` pour `resources set`). Les commandes de traduction IA passent par le Desktop ou les cas d'usage applicatifs.
 
 ## 3. Contrat agent
-- Toute commande d'analyse doit être non interactive en mode `--format json`.
-- Codes de sortie stables : succès, issues détectées, erreur d'exécution, configuration invalide.
-- Les erreurs incluent un code machine et une explication.
-- Les commandes d'écriture exigent un plan et une précondition de hash.
-- `--dry-run` est disponible.
-- L'agent doit vérifier les résultats après toute modification.
-- Les agents ne doivent pas éditer directement les ressources si le CLI peut générer et valider le plan.
+
+Chaque sortie `--json` utilise une enveloppe stable :
+
+```json
+{ "schema_version": 1, "command": "index", "ok": true, "data": { } }
+```
+
+En erreur : `{"schema_version":1,"command":"index","ok":false,"error":{"code":"invalid_config","message":"..."}}` (sur stdout ; le processus garde un code de sortie non nul).
+
+- Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration/entrée invalide, `3` problèmes QA.
+- `schema_version` est incrémenté à chaque rupture de contrat ; les agents doivent le vérifier.
+- Toute commande d'analyse est non interactive.
+- Les commandes d'écriture exigent un plan (`plan preview`) et une précondition de hash ; `plan apply` refuse un hash obsolète.
+- `resources set` est un aperçu par défaut ; `--write` applique avec vérification de hash.
+- Le Skill livré est [`skills/localize-studio/SKILL.md`](../skills/localize-studio/SKILL.md).
+- L'agent relance `validate` et `index` après chaque modification et rapporte les fichiers ignorés.
 
 ## 4. Skill — workflow normatif
 
@@ -85,3 +79,22 @@ Distribuer un Skill générique, puis des variantes de packaging si nécessaire 
 Les futurs outils MCP doivent être des wrappers des use cases :
 `project_status`, `index_project`, `find_untranslated_strings`, `get_translation_context`, `suggest_translation`, `validate_project`, `preview_change_plan`, `apply_change_plan`.
 Lecture/validation en premier ; écriture soumise aux mêmes contrôles.
+
+
+## 8. Démonstration agent → validation → correction
+
+```bash
+localize --root . status --json
+localize --root . index --json
+localize --root . scan --json          # couverture, textes en dur, usages manquants
+localize --root . validate --json      # code 3 si problèmes
+localize --root . plan preview locales/fr.json home.title "Bienvenue" --json
+# relire le diff, conserver data.precondition_hash
+localize --root . plan apply locales/fr.json home.title "Bienvenue" --hash <hash> --json
+localize --root . validate --json
+localize --root . index --json
+# en cas d'erreur
+localize --root . rollback .localize/backups/<fichier> locales/fr.json
+```
+
+Scénario automatisé correspondant : [`crates/localize-cli/tests/agent_contract.rs`](../crates/localize-cli/tests/agent_contract.rs) et [`evals/agent/README.md`](../evals/agent/README.md).

@@ -14,7 +14,7 @@ Use **bun** (`bun.lock`; `tauri.conf.json` calls `bun run dev|build`). Do not us
 - `bun run typecheck` (`tsc --noEmit`), `bun run lint`, `bun run build` (`tsc -b && vite build`), `bun run format` (Prettier).
 - Rust: `cargo check` / `cargo clippy` / `cargo build` inside `src-tauri/`.
 - Core Rust + CLI (workspace racine, séparé de `src-tauri/`) : `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo build -p localize-cli` → `target/debug/localize`.
-- CLI : `localize init`, `localize config [--json] [set <clé> <valeur>]`, `localize index [--full] [--path <sous-chemin>] [--json]`, `localize scan [--json]`, `localize status [--json]`, `localize explain-ignore <chemin> [--json]`, `localize resources export|validate|set ...`, `localize validate [--json]`. Codes de sortie : `0` succès, `1` erreur d'exécution, `2` configuration invalide, `3` problèmes QA.
+- CLI : `localize init`, `config`, `index`, `scan`, `status`, `explain-ignore`, `validate`, `resources export|validate|set`, `plan preview|apply --hash`, `rollback`. Sorties `--json` enveloppées (`schema_version: 1`, `command`, `ok`, `data|error`). Codes : `0` succès, `1` exécution, `2` configuration, `3` QA. Skill agent : `skills/localize-studio/SKILL.md`.
 - Desktop : pages dans `src/pages/` (`dashboard`, `explorer`, `editor`, `translation`, `qa`, `settings`), client typé dans `src/lib/api.ts`, i18n FR/EN dans `src/lib/i18n.tsx`. Toutes les commandes Tauri sont dans `src-tauri/src/commands.rs`.
 
 No test runner is configured for the frontend. Verify with `bun run lint` → `bun run typecheck` → `bun run build`, plus `cargo check` when Rust changed and `cargo test --workspace` when the core changed.
