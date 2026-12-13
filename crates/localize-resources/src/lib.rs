@@ -45,11 +45,10 @@ pub struct ResourceDocument {
 
 impl ResourceDocument {
     pub fn parse(path: &Path, content: &str) -> Result<Self, ResourceError> {
-        let value: Value =
-            serde_json::from_str(content).map_err(|source| ResourceError::Json {
-                path: path.to_path_buf(),
-                source,
-            })?;
+        let value: Value = serde_json::from_str(content).map_err(|source| ResourceError::Json {
+            path: path.to_path_buf(),
+            source,
+        })?;
         if !value.is_object() {
             return Err(ResourceError::InvalidRoot {
                 path: path.to_path_buf(),
@@ -113,7 +112,10 @@ impl ResourceDocument {
                     key: key.to_string(),
                 })?;
         }
-        current.insert(parts[parts.len() - 1].to_string(), Value::String(value.into()));
+        current.insert(
+            parts[parts.len() - 1].to_string(),
+            Value::String(value.into()),
+        );
         Ok(())
     }
 

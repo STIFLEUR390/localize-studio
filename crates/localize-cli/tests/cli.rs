@@ -70,6 +70,36 @@ fn config_set_persists_and_prints_json() {
 }
 
 #[test]
+fn scan_reports_coverage_after_index() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(localize(dir.path(), &["init"]).status.success());
+    fs::create_dir_all(dir.path().join("locales")).unwrap();
+    fs::create_dir_all(dir.path().join("src")).unwrap();
+    fs::write(
+        dir.path().join("locales/en.json"),
+        "{\"home\":{\"title\":\"Home\"}}\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("src/app.ts"),
+        "const a = t('home.title');\nconst b = \"Hello world\";\n",
+    )
+    .unwrap();
+    assert!(localize(dir.path(), &["index"]).status.success());
+
+    let scan = localize(dir.path(), &["scan", "--json"]);
+    assert!(scan.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&scan.stdout).unwrap();
+    assert_eq!(value["coverage"]["resource_keys"], 1);
+    assert_eq!(value["coverage"]["resolved_usages"], 1);
+    assert!(value["coverage"]["hardcoded"].as_u64().unwrap() >= 1);
+
+    let human = localize(dir.path(), &["scan"]);
+    assert!(human.status.success());
+    assert!(stdout(&human).contains("couverture en"));
+}
+
+#[test]
 fn resources_export_preview_and_write_flow() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(

@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 1 livrée.** Le moteur Rust (workspace `crates/`) sait initialiser un projet, inventorier les fichiers avec une raison d'exclusion, hacher et indexer de façon incrémentale dans SQLite, maintenir le graphe de containment projet → fichiers. Aucune extraction de chaînes ni gestion de ressources n'est encore implémentée (phase 2).
+**Phase 2 livrée.** Le moteur Rust (workspace `crates/`) initialise un projet, inventorie les fichiers avec une raison d'exclusion, indexe de façon incrémentale dans SQLite, maintient le graphe de containment, extrait les appels i18n et textes en dur (JavaScript/TypeScript/Vue), importe les ressources JSON par locale, résout les clés et calcule la couverture. Aucune écriture de traduction en masse ni UI ne sont encore livrées (phases 3 et 4).
 
-Prochaine étape : phase 2 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — ressources JSON, extracteurs JavaScript/TypeScript et Vue, résolution clés ↔ ressources.
+Prochaine étape : phase 3 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — écrans desktop, QA déterministe, diff/rollback.
 
 ## Le problème visé
 
@@ -53,8 +53,10 @@ cd src-tauri && cargo check
 cargo build -p localize-cli
 ./target/debug/localize init --source-locale en --target-locale fr
 ./target/debug/localize index
+./target/debug/localize scan
 ./target/debug/localize status
 ./target/debug/localize explain-ignore vendor/package/file.php
+./target/debug/localize resources export locales/fr.json
 ```
 
 Le frontend seul suffit pour travailler l'UI ; la CSP et les appels Rust ne se valident qu'avec `bun run tauri dev`. Le moteur `crates/` est un workspace Cargo distinct de l'application Tauri.

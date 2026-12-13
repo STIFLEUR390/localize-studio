@@ -3,8 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use localize_application::{
-    explain_ignore, init_project, open_project, project_status, run_index, update_config, AppError,
-    ConfigPatch, InitOptions, RunIndexOptions, StatusView,
+    explain_ignore, init_project, open_project, project_status, run_index, scan_report,
+    update_config, AppError, ConfigPatch, InitOptions, RunIndexOptions, StatusView,
 };
 use localize_domain::{DomainError, Locale, ProjectConfig};
 use localize_resources::ResourceDocument;
@@ -66,6 +66,11 @@ enum Command {
     #[command(name = "explain-ignore")]
     ExplainIgnore {
         path: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Affiche le dernier rapport d'extraction et de couverture.
+    Scan {
         #[arg(long)]
         json: bool,
     },
@@ -255,7 +260,73 @@ fn run(cli: Cli) -> Result<(), AppError> {
             }
             Ok(())
         }
+        Command::Scan { json } => {
+            let report = scan_report(root)?;
+            if json {
+                print_json(&report);
+                return Ok(());
+            }
+            print_coverage(&report);
+            Ok(())
+        }
         Command::Resources { action } => handle_resources(root, action),
+    }
+}
+
+fn print_coverage(report: &localize_domain::ExtractionReport) {
+    let coverage = &report.coverage;
+    println!("analyse : {} ms", report.generated_at);
+    println!("fichiers analysés  : {}", coverage.files_analyzed);
+    println!("fichiers non lus   : {}", coverage.files_skipped);
+    println!("textes en dur      : {}", coverage.hardcoded);
+    println!("appels i18n        : {}", coverage.i18n_calls);
+    println!(
+        "usages             : {} résolus, {} manquants",
+        coverage.resolved_usages, coverage.missing_usages
+    );
+    println!(
+        "clés               : {} utilisées, {} orphelines, {} en ressources",
+        coverage.keys_used, coverage.orphan_keys, coverage.resource_keys
+    );
+    for locale in &coverage.locales {
+        println!("couverture {}      : {} clés", locale.locale, locale.keys);
+    }
+
+    let missing: Vec<_> = report
+        .usages
+        .iter()
+        .filter(|usage| usage.status == localize_domain::UsageStatus::Missing)
+        .collect();
+    for usage in missing.iter().take(20) {
+        println!(
+            "  manquant  {} — {}:{}",
+            usage.key, usage.file, usage.span.line
+        );
+    }
+    if missing.len() > 20 {
+        println!("  … et {} autres clés manquantes", missing.len() - 20);
+    }
+
+    let hardcoded: Vec<_> = report
+        .candidates
+        .iter()
+        .filter(|candidate| candidate.kind == localize_domain::CandidateKind::HardcodedText)
+        .collect();
+    for candidate in hardcoded.iter().take(10) {
+        println!(
+            "  en dur    {} — {}:{}",
+            candidate.text, candidate.file, candidate.span.line
+        );
+    }
+    if hardcoded.len() > 10 {
+        println!("  … et {} autres textes en dur", hardcoded.len() - 10);
+    }
+
+    for error in report.errors.iter().take(10) {
+        println!("  erreur    {error}");
+    }
+    if report.errors.len() > 10 {
+        println!("  … et {} autres erreurs", report.errors.len() - 10);
     }
 }
 
