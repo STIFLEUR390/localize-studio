@@ -704,6 +704,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "localize-mcp"
+version = "0.1.0"
+dependencies = [
+ "localize-application",
+ "localize-domain",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "localize-providers"
 version = "0.1.0"
 dependencies = [
