@@ -44,4 +44,6 @@ pub enum AppError {
     Writer(#[from] localize_writer::WriterError),
     #[error("contexte : {0}")]
     Context(#[from] localize_context::ContextError),
+    #[error("provider : {0}")]
+    Provider(#[from] localize_providers::ProviderError),
 }

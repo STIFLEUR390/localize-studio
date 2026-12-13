@@ -18,6 +18,7 @@ sha2 = "0.10"
 rusqlite = { version = "0.32", features = ["bundled"] }
 clap = { version = "4", features = ["derive"] }
 regex = "1"
+ureq = { version = "2", features = ["json"] }
 tempfile = "3"
 
 localize-domain = { path = "crates/localize-domain" }
@@ -30,3 +31,4 @@ localize-extractors = { path = "crates/localize-extractors" }
 localize-qa = { path = "crates/localize-qa" }
 localize-writer = { path = "crates/localize-writer" }
 localize-context = { path = "crates/localize-context" }
+localize-providers = { path = "crates/localize-providers" }

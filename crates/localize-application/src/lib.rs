@@ -9,6 +9,7 @@ mod error;
 mod extraction;
 mod indexing;
 mod project;
+mod providers;
 mod qa;
 mod time;
 mod writer;
@@ -25,5 +26,6 @@ pub use project::{
     init_project, open_project, project_id_for_root, update_config, ConfigPatch, InitOptions,
     ProjectContext,
 };
+pub use providers::{delete_provider, providers, save_provider, test_provider};
 pub use qa::validate_project;
 pub use writer::{apply_change, preview_change, rollback_change};

@@ -1,0 +1,186 @@
+use std::time::{Duration, Instant};
+
+use localize_domain::{ProviderConfig, ProviderTest};
+
+use crate::error::ProviderError;
+
+pub trait Provider {
+    fn test(&self) -> Result<ProviderTest, ProviderError>;
+    fn complete(&self, system: &str, user: &str) -> Result<String, ProviderError>;
+}
+
+pub struct HttpProvider {
+    config: ProviderConfig,
+}
+
+impl HttpProvider {
+    pub fn new(config: ProviderConfig) -> Result<Self, ProviderError> {
+        config
+            .validate()
+            .map_err(|error| ProviderError::Invalid(error.to_string()))?;
+        Ok(Self { config })
+    }
+
+    pub fn config(&self) -> &ProviderConfig {
+        &self.config
+    }
+
+    fn api_key(&self) -> Result<String, ProviderError> {
+        std::env::var(&self.config.api_key_env)
+            .map_err(|_| ProviderError::MissingKey(self.config.api_key_env.clone()))
+    }
+
+    fn agent(&self) -> ureq::Agent {
+        ureq::AgentBuilder::new()
+            .timeout(Duration::from_millis(self.config.timeout_ms))
+            .build()
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!(
+            "{}/{}",
+            self.config.endpoint.trim_end_matches('/'),
+            path.trim_start_matches('/')
+        )
+    }
+}
+
+impl Provider for HttpProvider {
+    fn test(&self) -> Result<ProviderTest, ProviderError> {
+        let key = self.api_key()?;
+        let start = Instant::now();
+        let response = self
+            .agent()
+            .get(&self.url("models"))
+            .set("Authorization", &format!("Bearer {key}"))
+            .call();
+        let latency_ms = start.elapsed().as_millis() as u64;
+        let base = ProviderTest {
+            ok: false,
+            latency_ms,
+            provider_id: self.config.id.clone(),
+            model: self.config.model.clone(),
+            message: String::new(),
+        };
+        match response {
+            Ok(response) => {
+                let body: serde_json::Value =
+                    response.into_json().unwrap_or(serde_json::Value::Null);
+                let count = body
+                    .get("data")
+                    .and_then(|data| data.as_array())
+                    .map(|models| models.len())
+                    .unwrap_or(0);
+                Ok(ProviderTest {
+                    ok: true,
+                    message: format!("{count} modèles disponibles"),
+                    ..base
+                })
+            }
+            Err(ureq::Error::Status(code, response)) => Ok(ProviderTest {
+                message: format!(
+                    "HTTP {code} : {}",
+                    truncate(&response.into_string().unwrap_or_default(), 200)
+                ),
+                ..base
+            }),
+            Err(error) => Ok(ProviderTest {
+                message: error.to_string(),
+                ..base
+            }),
+        }
+    }
+
+    fn complete(&self, system: &str, user: &str) -> Result<String, ProviderError> {
+        let size = system.chars().count() + user.chars().count();
+        if size > self.config.max_input_chars {
+            return Err(ProviderError::InputTooLarge {
+                size,
+                limit: self.config.max_input_chars,
+            });
+        }
+        let key = self.api_key()?;
+        let payload = serde_json::json!({
+            "model": self.config.model,
+            "temperature": 0.2,
+            "messages": [
+                { "role": "system", "content": system },
+                { "role": "user", "content": user }
+            ]
+        });
+        let response = self
+            .agent()
+            .post(&self.url("chat/completions"))
+            .set("Authorization", &format!("Bearer {key}"))
+            .set("Content-Type", "application/json")
+            .send_json(payload);
+        match response {
+            Ok(response) => {
+                let value: serde_json::Value = response
+                    .into_json()
+                    .map_err(|error| ProviderError::Response(error.to_string()))?;
+                value
+                    .get("choices")
+                    .and_then(|choices| choices.get(0))
+                    .and_then(|choice| choice.get("message"))
+                    .and_then(|message| message.get("content"))
+                    .and_then(|content| content.as_str())
+                    .map(str::trim)
+                    .filter(|content| !content.is_empty())
+                    .map(ToString::to_string)
+                    .ok_or_else(|| ProviderError::Response("content vide".into()))
+            }
+            Err(ureq::Error::Status(code, response)) => Err(ProviderError::Status {
+                code,
+                message: truncate(&response.into_string().unwrap_or_default(), 300),
+            }),
+            Err(error) => Err(ProviderError::Http(error.to_string())),
+        }
+    }
+}
+
+fn truncate(value: &str, limit: usize) -> String {
+    value.chars().take(limit).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(env: &str, max_input: usize) -> ProviderConfig {
+        ProviderConfig {
+            id: "local".into(),
+            name: "Local".into(),
+            endpoint: "http://127.0.0.1:31415/v1".into(),
+            model: "auto".into(),
+            api_key_env: env.into(),
+            timeout_ms: 5_000,
+            max_input_chars: max_input,
+            max_batch_items: 5,
+            enabled: true,
+        }
+    }
+
+    #[test]
+    fn rejects_an_insecure_remote_endpoint() {
+        let mut value = config("LOCALIZE_TEST_KEY", 100);
+        value.endpoint = "http://api.example.com/v1".into();
+        assert!(HttpProvider::new(value).is_err());
+    }
+
+    #[test]
+    fn enforces_the_input_limit_before_any_call() {
+        let provider = HttpProvider::new(config("LOCALIZE_TEST_MISSING", 5)).unwrap();
+        let error = provider.complete("system", "user").unwrap_err();
+        assert!(matches!(error, ProviderError::InputTooLarge { .. }));
+    }
+
+    #[test]
+    fn reports_a_missing_key_without_network() {
+        let provider = HttpProvider::new(config("LOCALIZE_TEST_MISSING", 100)).unwrap();
+        let error = provider.complete("sys", "user").unwrap_err();
+        assert!(matches!(error, ProviderError::MissingKey(_)));
+        let test = provider.test().unwrap_err();
+        assert!(matches!(test, ProviderError::MissingKey(_)));
+    }
+}
