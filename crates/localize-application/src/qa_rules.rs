@@ -11,7 +11,7 @@ pub const QA_RULES_PATH: &str = ".localize/qa-rules.json";
 
 pub fn qa_rules(root: &Path) -> Result<Vec<CustomQaRule>, AppError> {
     let context = open_project(root)?;
-    Ok(load(&context.root)?)
+    load(&context.root)
 }
 
 pub fn add_qa_rule(root: &Path, rule: CustomQaRule) -> Result<Vec<CustomQaRule>, AppError> {

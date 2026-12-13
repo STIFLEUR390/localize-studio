@@ -46,7 +46,7 @@ pub fn add_entry(
             && normalize(&existing.source_text) == normalized)
     });
     entries.push(entry);
-    entries.sort_by(|left, right| right.approved_at.cmp(&left.approved_at));
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.approved_at));
     Ok(())
 }
 

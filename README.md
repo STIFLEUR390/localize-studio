@@ -8,9 +8,9 @@ Ce n'est pas un chatbot de traduction. Les parseurs et les règles déterministe
 
 ## Statut
 
-**Phase 6 livrée.** Les extracteurs couvrent JS/TS/TSX, Vue/Nuxt, Svelte, Astro, PHP/Laravel, Rust, Go et Dart/Flutter. Les ressources JSON, ARB, YAML, PO/POT et PHP Laravel sont lues ; JSON/ARB sont écrits en sécurité. La matrice honnête (supports, limites, lecture/écriture) est dans [`docs/11-FORMATS-ET-LANGAGES.md`](docs/11-FORMATS-ET-LANGAGES.md).
+**Phase 7 livrée.** Workflows batch persistants et reprenables, mémoire de traduction approuvée (exacte + similaire), règles QA personnalisées, registre multi-projets et rapports, commande `ci` (code 3 si problèmes), workflow GitHub Actions, partage explicite glossaire/mémoire. Les commandes et le contrat JSON sont dans [`docs/10-CLI-ET-AGENT-SKILL.md`](docs/10-CLI-ET-AGENT-SKILL.md).
 
-Prochaine étape : phase 7 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — workflows batch, QA personnalisée, mémoire de traduction, CI Git.
+Prochaine étape : phase 8 de [`docs/05-ROADMAP.md`](docs/05-ROADMAP.md) — adaptateur MCP, outils de lecture/validation, écriture via plan/approbation.
 
 ## Le problème visé
 

@@ -19,6 +19,16 @@ localize [--root <projet>] resources set <fichier> <clé> <valeur> [--write]
 localize [--root <projet>] plan preview <fichier> <clé> <valeur> [--json]
 localize [--root <projet>] plan apply <fichier> <clé> <valeur> --hash <hash> [--json]
 localize [--root <projet>] rollback <sauvegarde> <fichier> [--json]
+localize [--root <projet>] translate string --provider <id> --locale fr --text "..."
+localize [--root <projet>] translate batch --provider <id> --locale fr [--limit N] [--queue]
+localize [--root <projet>] translate batch --resume <job-id>
+localize [--root <projet>] translate jobs [--json]
+localize [--root <projet>] memory list|search <texte> --locale fr|add <source> <cible> --locale fr
+localize [--root <projet>] qa-rules list|add-file <règles.json>|remove <id>
+localize projects list|add <chemin>|remove <chemin>
+localize [--root <projet>] report [--workspace] [--json]
+localize [--root <projet>] share export <bundle.json>|import <bundle.json>
+localize [--root <projet>] ci [--full] [--json]
 ```
 
 Toutes les commandes d'analyse sont non interactives (stdin fermé, aucun prompt). Les écritures exigent un aperçu puis `--hash` (ou `--write` pour `resources set`). Les commandes de traduction IA passent par le Desktop ou les cas d'usage applicatifs.
@@ -98,3 +108,25 @@ localize --root . rollback .localize/backups/<fichier> locales/fr.json
 ```
 
 Scénario automatisé correspondant : [`crates/localize-cli/tests/agent_contract.rs`](../crates/localize-cli/tests/agent_contract.rs) et [`evals/agent/README.md`](../evals/agent/README.md).
+
+
+## 9. CI et intégration Git
+
+```bash
+localize --root . ci --json
+```
+
+`ci` exécute une indexation (incrémentale par défaut), puis la QA complète (règles personnalisées incluses). Il sort en code `3` dès qu'un problème est détecté, `2` sur configuration invalide, `1` sur erreur d'exécution. La sortie JSON contient `data.index.summary`, `data.issues`, `data.errors`, `data.warnings`.
+
+Workflow GitHub Actions livré : [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (tests Rust, clippy `-D warnings`, lint/typecheck/build frontend).
+
+Pour un dépôt consommateur, ajouter une étape :
+
+```yaml
+- name: Localize QA
+  run: |
+    cargo install --path /chemin/vers/localize-studio/crates/localize-cli
+    localize --root . ci --json
+```
+
+Les rapports multi-projets se lisent avec `localize report --workspace --json` (registre local `projects.json`, aucun envoi réseau). Les bundles de partage glossaire/mémoire sont explicites : `localize share export` / `share import`, version de schéma vérifiée.

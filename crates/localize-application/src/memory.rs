@@ -30,7 +30,7 @@ pub fn approve_memory(
     provider: Option<String>,
 ) -> Result<Vec<TranslationMemoryEntry>, AppError> {
     let context = open_project(root)?;
-    Ok(add_memory_entry(
+    add_memory_entry(
         root,
         TranslationMemoryEntry {
             source_locale: context.config.source_locale.clone(),
@@ -41,7 +41,7 @@ pub fn approve_memory(
             provider,
             approved_at: crate::time::now_ms(),
         },
-    )?)
+    )
 }
 
 pub fn search_memory(

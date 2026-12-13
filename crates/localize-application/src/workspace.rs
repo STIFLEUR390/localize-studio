@@ -92,7 +92,7 @@ impl WorkspaceStore {
             });
             workspace
                 .projects
-                .sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+                .sort_by_key(|project| project.name.to_lowercase());
             self.save(&workspace)?;
         }
         Ok(workspace)
