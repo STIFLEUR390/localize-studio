@@ -30,10 +30,8 @@ fn flatten(value: &Value, prefix: &mut Vec<String>, out: &mut Vec<(String, Strin
                 prefix.pop();
             }
         }
-        Value::String(text) => {
-            if !prefix.is_empty() {
-                out.push((prefix.join("."), text.clone()));
-            }
+        Value::String(text) if !prefix.is_empty() => {
+            out.push((prefix.join("."), text.clone()));
         }
         _ => {}
     }
