@@ -74,13 +74,25 @@ fn collect_template_text(
     let mut index = range.start;
     let mut text_start: Option<usize> = None;
     let mut tag_start: Option<usize> = None;
+    let mut tag_quote: Option<u8> = None;
     let mut in_mustache = false;
 
     while index < range.end {
         if let Some(start) = tag_start {
-            if bytes[index] == b'>' {
-                collect_attributes(rel, content, start, index, starts, output);
-                tag_start = None;
+            match tag_quote {
+                Some(quote) => {
+                    if bytes[index] == quote {
+                        tag_quote = None;
+                    }
+                }
+                None => match bytes[index] {
+                    b'\'' | b'"' => tag_quote = Some(bytes[index]),
+                    b'>' => {
+                        collect_attributes(rel, content, start, index, starts, output);
+                        tag_start = None;
+                    }
+                    _ => {}
+                },
             }
             index += 1;
             continue;
@@ -284,6 +296,13 @@ const label = t(`user.${id}`);
             hardcoded(&output),
             vec!["Bonjour le monde", "Rechercher", "Fermer"]
         );
+    }
+
+    #[test]
+    fn does_not_treat_greater_than_inside_attributes_as_tag_end() {
+        let source = "<template>\n  <a :class=\"'[&>a]:underline'\">Aide</a>\n</template>\n";
+        let output = extract("src/Link.vue", source);
+        assert_eq!(hardcoded(&output), vec!["Aide"]);
     }
 
     #[test]

@@ -22,6 +22,9 @@ pub(crate) fn literals(content: &str, range: Range<usize>) -> Vec<Literal> {
             b'/' if index + 1 < range.end && bytes[index + 1] == b'*' => {
                 index = skip_block(content, index + 2, range.end);
             }
+            b'/' if regex_start(content, index) => {
+                index = skip_regex(content, index + 1, range.end);
+            }
             quote @ (b'\'' | b'"') => {
                 let (literal, next) = quoted(content, index, range.end, quote);
                 found.push(literal);
@@ -105,6 +108,47 @@ fn template(content: &str, start: usize, end: usize) -> (Literal, usize) {
     )
 }
 
+/// Un `/` ouvre une regex s'il suit un opérateur ou un début d'expression.
+fn regex_start(content: &str, index: usize) -> bool {
+    let bytes = content.as_bytes();
+    let mut cursor = index;
+    while cursor > 0 {
+        cursor -= 1;
+        if !bytes[cursor].is_ascii_whitespace() {
+            return b"=([{,:;!&|?+-*%^~<>".contains(&bytes[cursor]);
+        }
+    }
+    true
+}
+
+fn skip_regex(content: &str, start: usize, end: usize) -> usize {
+    let bytes = content.as_bytes();
+    let mut index = start;
+    let mut in_class = false;
+    while index < end {
+        match bytes[index] {
+            b'\\' => index += 2,
+            b'[' => {
+                in_class = true;
+                index += 1;
+            }
+            b']' => {
+                in_class = false;
+                index += 1;
+            }
+            b'/' if !in_class => {
+                index += 1;
+                while index < end && bytes[index].is_ascii_alphabetic() {
+                    index += 1;
+                }
+                return index;
+            }
+            _ => index += 1,
+        }
+    }
+    end
+}
+
 fn skip_line(content: &str, start: usize, end: usize) -> usize {
     content.as_bytes()[start..end]
         .iter()
@@ -166,6 +210,12 @@ mod tests {
             .into_iter()
             .map(|literal| (literal.value, literal.dynamic))
             .collect()
+    }
+
+    #[test]
+    fn skips_regex_literals() {
+        let source = "const re = /['\"]/; const x = t('home.title');";
+        assert_eq!(values(source), vec![("home.title".to_string(), false)]);
     }
 
     #[test]

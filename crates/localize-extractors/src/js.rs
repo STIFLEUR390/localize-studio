@@ -13,7 +13,7 @@ static SKIP_CONTEXT: OnceLock<Regex> = OnceLock::new();
 
 fn call_regex() -> &'static Regex {
     I18N_CALL.get_or_init(|| {
-        Regex::new(r"(?P<call>\$tc|\$te|\$t|i18n\.tc|i18n\.t|translate|\bt)\s*\(\s*$")
+        Regex::new(r"(?P<call>\$tc|\$te|\$t|i18n\.global\.tc|i18n\.global\.t|i18n\.tc|i18n\.t|translate|\bt)\s*\(\s*$")
             .expect("regex i18n valide")
     })
 }
