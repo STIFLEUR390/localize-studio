@@ -5,9 +5,11 @@ Les composants UI sont générés par shadcn v4 sur **Base UI**, pas sur Radix.
 
 ## Liens
 
+- `docs/` — pack documentaire produit/technique (PRD, architecture, règles métier, roadmap, ADR). Lire `docs/README.md` d'abord, puis `01-PRD.md`, `03-ARCHITECTURE.md`, `07-REGLES-METIER.md`, `14-DECISIONS-OUVERTES.md`.
 - `AGENTS.md` (racine) — commandes, câblage non évident, conventions.
 - `dependencies.md` — versions installées et pièges d'API par version (vérifiés via Context7 / docs officielles, déc. 2026).
 - `decisions.md` — journal des décisions d'implémentation (stack React, CSP, suppression du scaffolding).
+- `AGENTS.md` (racine) — commandes, câblage non évident, conventions.
 
 ## Commandes
 
